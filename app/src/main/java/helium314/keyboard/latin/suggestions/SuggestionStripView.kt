@@ -306,8 +306,12 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        // Called by the framework when the size is known. Show the important notice if applicable.
-        // This may be overridden by showing suggestions later, if applicable.
+        // the words are laid out for a fixed width, so redo them when the sticker takes or frees space
+        if (oldw == 0 || w == oldw) return
+        post {
+            if (!isExternalSuggestionVisible && !suggestedWords.isEmpty())
+                setSuggestions(suggestedWords, layoutDirection == LAYOUT_DIRECTION_RTL)
+        }
     }
 
     override fun dispatchPopulateAccessibilityEvent(event: AccessibilityEvent): Boolean {

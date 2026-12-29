@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Emoji Kitchen helper</string>
+    <string name="explanation">Downloads Emoji Kitchen images from Google (www.gstatic.com) for HeliBoard Kitchen and turns them into stickers. The keyboard itself has no internet permission. This app only receives the two emoji, never anything else you type.</string>
+    <string name="keyboard_ok">HeliBoard Kitchen is installed and can use this app.</string>
+    <string name="keyboard_missing">HeliBoard Kitchen is not installed.</string>
+    <string name="keyboard_wrong_signature">The installed HeliBoard Kitchen is signed with a different key, so it cannot use this app. Install both APKs from the same build.</string>
+    <string name="test">Test download (😀 + 🔥)</string>
+    <string name="test_running">Downloading…</string>
+    <string name="test_ok">It works: %1$d kB sticker.</string>
+    <string name="test_failed">Failed: %1$s</string>
+    <string name="clear_cache">Delete downloaded stickers</string>
+    <string name="cache_cleared">Deleted.</string>
+</resources>

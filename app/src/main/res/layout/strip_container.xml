@@ -5,10 +5,25 @@
     SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
 -->
 
-<FrameLayout
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/config_suggestions_strip_height">
+    android:layout_height="@dimen/config_suggestions_strip_height"
+    android:orientation="horizontal">
+  <!-- Emoji Kitchen sticker, stays visible while the emoji palette is open -->
+  <ImageButton
+      android:id="@+id/emoji_kitchen_sticker"
+      android:layout_width="@dimen/config_suggestions_strip_height"
+      android:layout_height="match_parent"
+      android:contentDescription="@string/emoji_kitchen_insert"
+      android:background="@null"
+      android:padding="3dp"
+      android:scaleType="fitCenter"
+      android:visibility="gone" />
+  <FrameLayout
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1">
     <!-- To ensure that key preview popup is correctly placed when the current system locale is
          one of RTL locales, layoutDirection="ltr" is needed in the SDK version 17+. -->
     <helium314.keyboard.latin.suggestions.SuggestionStripView
@@ -42,4 +57,5 @@
                 android:layout_weight="1" />
         </LinearLayout>
     </HorizontalScrollView>
-</FrameLayout>
+  </FrameLayout>
+</LinearLayout>

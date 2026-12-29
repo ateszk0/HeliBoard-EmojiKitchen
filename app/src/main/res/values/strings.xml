@@ -1322,4 +1322,9 @@ New dictionary:
     <string name="gesture_data_swipe_o_scope">Tool for visualizing gesture data: &lt;a href=%s&gt;Swipe-O-Scope&lt;/a&gt;</string>
 
     <!-- new strings should go above the section for gesture data gathering -->
+    <!-- Preference for showing Emoji Kitchen sticker suggestions -->
+    <string name="emoji_kitchen_stickers">Emoji Kitchen stickers</string>
+    <string name="emoji_kitchen_stickers_summary">After two emoji, offer their mashup as a sticker. Needs the Emoji Kitchen helper app.</string>
+    <string name="emoji_kitchen_insert">Insert Emoji Kitchen sticker</string>
+    <string name="emoji_kitchen_not_accepted">This text field did not accept the sticker</string>
 </resources>

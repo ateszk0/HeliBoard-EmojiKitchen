@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Emoji Kitchen segéd</string>
+    <string name="explanation">Ez az app tölti le a Google-től (www.gstatic.com) az Emoji Kitchen képeket a HeliBoard Kitchen számára, és matricát készít belőlük. Magának a billentyűzetnek nincs internetengedélye. Ez az app csak a két emojit kapja meg, a többi beírt szöveget soha.</string>
+    <string name="keyboard_ok">A HeliBoard Kitchen telepítve van, és tudja használni ezt az appot.</string>
+    <string name="keyboard_missing">A HeliBoard Kitchen nincs telepítve.</string>
+    <string name="keyboard_wrong_signature">A telepített HeliBoard Kitchen más kulccsal van aláírva, ezért nem tudja használni ezt az appot. Mindkét APK-t ugyanabból a fordításból telepítsd.</string>
+    <string name="test">Letöltés kipróbálása (😀 + 🔥)</string>
+    <string name="test_running">Letöltés…</string>
+    <string name="test_ok">Működik: %1$d kB-os matrica.</string>
+    <string name="test_failed">Nem sikerült: %1$s</string>
+    <string name="clear_cache">Letöltött matricák törlése</string>
+    <string name="cache_cleared">Törölve.</string>
+</resources>

@@ -19,6 +19,7 @@ import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
 import androidx.core.app.LocaleManagerCompat
 import androidx.core.os.LocaleListCompat
+import androidx.core.view.inputmethod.EditorInfoCompat
 import com.android.inputmethod.latin.utils.BinaryDictionaryUtils
 import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.DictionaryFacilitatorImpl
@@ -133,6 +134,8 @@ class ShadowInputMethodService {
         var composingStart = -1
         var composingEnd = -1
         var currentInputType = InputType.TYPE_CLASS_TEXT
+        var acceptedMimeTypes = emptyArray<String>()
+        var committedContent: InputContentInfo? = null
 
         // convenience for access
         val textBeforeCursor get() = text.substring(0, selectionStart)
@@ -152,12 +155,15 @@ class ShadowInputMethodService {
             composingStart = -1
             composingEnd = -1
             currentInputType = InputType.TYPE_CLASS_TEXT
+            acceptedMimeTypes = emptyArray()
+            committedContent = null
         }
     }
 
     @Implementation
     fun getCurrentInputEditorInfo() = EditorInfo().apply {
         inputType = currentInputType
+        EditorInfoCompat.setContentMimeTypes(this, acceptedMimeTypes)
         // anything else?
     }
     @Implementation
@@ -324,6 +330,9 @@ class ShadowInputMethodService {
         override fun performPrivateCommand(p0: String?, p1: Bundle?): Boolean = TODO("Not yet implemented")
         override fun getHandler(): Handler = TODO("Not yet implemented")
         override fun closeConnection() = TODO("Not yet implemented")
-        override fun commitContent(p0: InputContentInfo, p1: Int, p2: Bundle?): Boolean = TODO("Not yet implemented")
+        override fun commitContent(p0: InputContentInfo, p1: Int, p2: Bundle?): Boolean {
+            committedContent = p0
+            return true
+        }
     }
 }

@@ -553,4 +553,8 @@
     <string name="delete_swipe_letters">Betűk</string>
     <string name="delete_swipe_words">Szavak</string>
     <string name="gesture_data_single_instance_per_word">Szavanként csak egy bejegyzést megjelenítése</string>
+    <string name="emoji_kitchen_stickers">Emoji Kitchen matricák</string>
+    <string name="emoji_kitchen_stickers_summary">Két emoji után felajánlja a keveréküket matricaként. Az Emoji Kitchen segédapp kell hozzá.</string>
+    <string name="emoji_kitchen_insert">Emoji Kitchen matrica beszúrása</string>
+    <string name="emoji_kitchen_not_accepted">Ez a szövegmező nem fogadta el a matricát</string>
 </resources>

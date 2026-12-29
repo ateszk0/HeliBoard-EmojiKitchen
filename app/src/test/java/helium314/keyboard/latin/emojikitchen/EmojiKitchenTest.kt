@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package helium314.keyboard.latin.emojikitchen
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.ProviderInfo
+import android.content.pm.Signature
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.view.View
+import android.widget.ImageButton
+import androidx.core.content.FileProvider
+import helium314.keyboard.ShadowInputMethodManager2
+import helium314.keyboard.ShadowInputMethodService
+import helium314.keyboard.ShadowLocaleManagerCompat
+import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.R
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+import java.io.File
+import java.io.FileNotFoundException
+import java.util.concurrent.TimeUnit
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Types into the real keyboard, with a fake helper app providing the sticker. */
+@RunWith(RobolectricTestRunner::class)
+@Config(shadows = [
+    ShadowInputMethodService::class,
+    ShadowInputMethodManager2::class,
+    ShadowLocaleManagerCompat::class,
+])
+class EmojiKitchenTest {
+    private lateinit var latinIME: LatinIME
+    private lateinit var button: ImageButton
+
+    @BeforeTest fun setUp() {
+        // FileProvider remembers the cache directory, but Robolectric uses a new one for every test
+        val cache = FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }
+        (cache.get(null) as MutableMap<*, *>).clear()
+        ShadowInputMethodService.reset()
+        FakeHelper.requests.clear()
+        latinIME = Robolectric.setupService(LatinIME::class.java)
+        val view = KeyboardSwitcher.getInstance().onCreateInputView(latinIME, true)
+        KeyboardSwitcher.getInstance().reloadMainKeyboard()
+        latinIME.updateSuggestionStripView(view)
+        button = view.findViewById(R.id.emoji_kitchen_sticker)
+        ShadowInputMethodService.acceptedMimeTypes = arrayOf(MIME_WEBP, MIME_STICKER)
+    }
+
+    private fun installHelper(key: String = KEY) {
+        val packageManager = shadowOf(latinIME.packageManager)
+        packageManager.getInternalMutablePackageInfo(latinIME.packageName).signatures = arrayOf(Signature(KEY))
+        packageManager.installPackage(PackageInfo().apply {
+            packageName = StickerSource.HELPER_PACKAGE
+            signatures = arrayOf(Signature(key))
+            applicationInfo = ApplicationInfo().also { it.packageName = StickerSource.HELPER_PACKAGE }
+            providers = arrayOf(ProviderInfo().also {
+                it.name = FakeHelper::class.java.name
+                it.packageName = StickerSource.HELPER_PACKAGE
+                it.authority = AUTHORITY
+                it.applicationInfo = applicationInfo
+            })
+        })
+        Robolectric.buildContentProvider(FakeHelper::class.java).create(AUTHORITY)
+    }
+
+    private fun type(text: String) {
+        latinIME.onTextInput(text)
+        waitForSticker()
+    }
+
+    private fun waitForSticker() {
+        // debounce on the UI thread, then download on a background thread, then back to UI thread
+        repeat(40) {
+            ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
+            if (button.visibility == View.VISIBLE) return
+            Thread.sleep(10)
+        }
+    }
+
+    @Test fun stickerIsOfferedAndInserted() {
+        installHelper()
+        type("😀🔥")
+        assertEquals(View.VISIBLE, button.visibility)
+        assertEquals(listOf("1f600/1f525"), FakeHelper.requests)
+
+        button.performClick()
+        val content = assertNotNull(ShadowInputMethodService.committedContent)
+        assertEquals(1, content.description.mimeTypeCount)
+        assertEquals(MIME_STICKER, content.description.getMimeType(0))
+        val uri = content.contentUri
+        assertEquals("content://${latinIME.packageName}.sticker/sticker/sticker_1f600_1f525.webp", uri.toString())
+        assertEquals(MIME_WEBP, latinIME.contentResolver.getType(uri))
+        assertContentEquals(FakeHelper.sticker, latinIME.contentResolver.openInputStream(uri)!!.use { it.readBytes() })
+        assertEquals("😀🔥", ShadowInputMethodService.text) // typed emoji stay
+    }
+
+    @Test fun plainWebpIfStickerTypeNotAccepted() {
+        installHelper()
+        ShadowInputMethodService.acceptedMimeTypes = arrayOf("image/*")
+        type("😀🔥")
+        button.performClick()
+        assertEquals(MIME_WEBP, ShadowInputMethodService.committedContent!!.description.getMimeType(0))
+    }
+
+    @Test fun nothingRequestedIfFieldDoesNotAcceptImages() {
+        installHelper()
+        ShadowInputMethodService.acceptedMimeTypes = emptyArray()
+        type("😀🔥")
+        assertEquals(View.GONE, button.visibility)
+        assertTrue(FakeHelper.requests.isEmpty())
+    }
+
+    @Test fun onlyTheEmojiReachTheHelper() {
+        installHelper()
+        type("my secret 😀🔥")
+        assertEquals(listOf("1f600/1f525"), FakeHelper.requests)
+    }
+
+    @Test fun suggestionDisappearsWhenTextChanges() {
+        installHelper()
+        type("😀🔥")
+        assertEquals(View.VISIBLE, button.visibility)
+        latinIME.onTextInput("a")
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
+        assertEquals(View.GONE, button.visibility)
+    }
+
+    @Test fun helperSignedWithAnotherKeyIsIgnored() {
+        installHelper(OTHER_KEY)
+        type("😀🔥")
+        assertEquals(View.GONE, button.visibility)
+        assertTrue(FakeHelper.requests.isEmpty())
+        assertNull(ShadowInputMethodService.committedContent)
+    }
+
+    class FakeHelper : ContentProvider() {
+        override fun onCreate() = true
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            requests.add(uri.pathSegments.joinToString("/"))
+            if (uri.pathSegments != listOf("1f600", "1f525")) throw FileNotFoundException()
+            val file = File.createTempFile("fake", ".webp", context!!.cacheDir)
+            file.writeBytes(sticker)
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        override fun getType(uri: Uri) = MIME_WEBP
+        override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?) = null
+        override fun insert(uri: Uri, values: ContentValues?) = null
+        override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+        override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
+
+        companion object {
+            val requests = mutableListOf<String>()
+            // 1x1 WebP
+            val sticker: ByteArray = java.util.Base64.getDecoder()
+                .decode("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==")
+        }
+    }
+
+    private companion object {
+        const val AUTHORITY = "${StickerSource.HELPER_PACKAGE}.source"
+        const val KEY = "01020304"
+        const val OTHER_KEY = "05060708"
+    }
+}
