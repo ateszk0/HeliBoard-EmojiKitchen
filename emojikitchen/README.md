@@ -1,8 +1,13 @@
 # Emoji Kitchen stickers
 
-After two emoji, HeliBoard Kitchen shows their Emoji Kitchen mashup at the start of the suggestion strip.
-Tapping it inserts a transparent 512x512 WebP of at most 100 kB, as `image/webp.wasticker` if the text field
-lists that type, otherwise as `image/webp`. The typed emoji stay in the text field.
+HeliBoard Kitchen offers Emoji Kitchen mashups in two places:
+
+- after two typed emoji, at the start of the suggestion strip (the typed emoji stay in the text field)
+- in the last tab of the emoji keyboard: choose an emoji, then one of its mixes. Tapping the tab again or the
+  arrow goes back to the first step. Pictures are loaded while scrolling.
+
+Tapping a mashup inserts a transparent 512x512 WebP of at most 100 kB, as `image/webp.wasticker` if the text field
+lists that type, otherwise as `image/webp`. Nothing is loaded if the field does not accept images.
 
 ## Two apps
 
@@ -13,7 +18,10 @@ lists that type, otherwise as `image/webp`. The typed emoji stay in the text fie
 
 The keyboard asks the helper's content provider for `content://…/<emoji>/<emoji>`. The helper only builds requests
 from emoji contained in its index, downloads from `www.gstatic.com` and returns the sticker.
-Both sides check that the other one is signed with the same key.
+For the tab, the keyboard queries `content://…/partners` and `content://…/partners/<emoji>`, which only read the
+index. Both sides check that the other one is signed with the same key.
+
+The tab needs version 1.1 or later of the helper app.
 
 The keyboard's application id differs from upstream HeliBoard, so both can be installed. Use
 _Settings → Advanced → Backup and restore_ to move settings over.

@@ -26,6 +26,15 @@ class CombinationIndex private constructor(
         private fun part(codepoints: String) = codepoints.split('-').joinToString("-") { "u$it" }
     }
 
+    /** all emoji which are part of at least one combination */
+    fun allEmoji(): List<String> = emoji.toList()
+
+    /** all emoji which can be combined with [first], empty if [first] is unknown */
+    fun partners(first: String): List<String> {
+        val a = emojiByKey[normalize(first)] ?: return emptyList()
+        return emoji.indices.filter { b -> get(a, b) != null || get(b, a) != null }.map { emoji[it] }
+    }
+
     /** Returns the combination of the two emoji, preferring [first] on the left side. */
     fun find(first: String, second: String): Combination? {
         val a = emojiByKey[normalize(first)] ?: return null

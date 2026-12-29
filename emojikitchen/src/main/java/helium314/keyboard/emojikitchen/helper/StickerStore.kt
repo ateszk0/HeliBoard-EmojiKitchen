@@ -7,7 +7,7 @@ import java.io.IOException
 
 /** Creates stickers on demand and keeps them, so every combination is downloaded only once. */
 object StickerStore {
-    private const val MAX_CACHED = 200
+    private const val MAX_CACHED = 600 // about one emoji with all its mixes
     private var index: CombinationIndex? = null
 
     @Synchronized
@@ -15,6 +15,10 @@ object StickerStore {
         ?: context.assets.open("combinations.bin").use { CombinationIndex.read(it) }.also { index = it }
 
     fun directory(context: Context) = File(context.cacheDir, "sticker")
+
+    /** the emoji which can be combined with [first], or all emoji if [first] is null */
+    fun partners(context: Context, first: String?): List<String> =
+        index(context).let { if (first == null) it.allEmoji() else it.partners(first) }
 
     /** Returns null if there is no such combination. Blocks while downloading. */
     @Throws(IOException::class)

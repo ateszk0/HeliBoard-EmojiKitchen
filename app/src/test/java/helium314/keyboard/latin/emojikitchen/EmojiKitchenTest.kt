@@ -7,6 +7,9 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.ProviderInfo
 import android.content.pm.Signature
+import android.content.Context
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.view.View
@@ -26,6 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.Collections
 import java.util.concurrent.TimeUnit
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -51,7 +55,7 @@ class EmojiKitchenTest {
         val cache = FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }
         (cache.get(null) as MutableMap<*, *>).clear()
         ShadowInputMethodService.reset()
-        FakeHelper.requests.clear()
+        FakeHelper.reset()
         latinIME = Robolectric.setupService(LatinIME::class.java)
         val view = KeyboardSwitcher.getInstance().onCreateInputView(latinIME, true)
         KeyboardSwitcher.getInstance().reloadMainKeyboard()
@@ -60,22 +64,7 @@ class EmojiKitchenTest {
         ShadowInputMethodService.acceptedMimeTypes = arrayOf(MIME_WEBP, MIME_STICKER)
     }
 
-    private fun installHelper(key: String = KEY) {
-        val packageManager = shadowOf(latinIME.packageManager)
-        packageManager.getInternalMutablePackageInfo(latinIME.packageName).signatures = arrayOf(Signature(KEY))
-        packageManager.installPackage(PackageInfo().apply {
-            packageName = StickerSource.HELPER_PACKAGE
-            signatures = arrayOf(Signature(key))
-            applicationInfo = ApplicationInfo().also { it.packageName = StickerSource.HELPER_PACKAGE }
-            providers = arrayOf(ProviderInfo().also {
-                it.name = FakeHelper::class.java.name
-                it.packageName = StickerSource.HELPER_PACKAGE
-                it.authority = AUTHORITY
-                it.applicationInfo = applicationInfo
-            })
-        })
-        Robolectric.buildContentProvider(FakeHelper::class.java).create(AUTHORITY)
-    }
+    private fun installHelper(key: String = KEY) = installFakeHelper(latinIME, key)
 
     private fun type(text: String) {
         latinIME.onTextInput(text)
@@ -151,19 +140,35 @@ class EmojiKitchenTest {
         override fun onCreate() = true
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
             requests.add(uri.pathSegments.joinToString("/"))
-            if (uri.pathSegments != listOf("1f600", "1f525")) throw FileNotFoundException()
+            // there is no picture of 2764, like when a download fails
+            if (uri.pathSegments[0] != "1f600" || uri.pathSegments[1] !in listOf("1f600", "1f525"))
+                throw FileNotFoundException()
             val file = File.createTempFile("fake", ".webp", context!!.cacheDir)
             file.writeBytes(sticker)
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         }
         override fun getType(uri: Uri) = MIME_WEBP
-        override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?) = null
+        override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? {
+            listRequests.add(uri.pathSegments.joinToString("/"))
+            if (!hasLists) return null // the helper of version 1.0
+            // not in the order of the emoji palette
+            val emoji = listOf("1f525", "2764-fe0f", "1f600")
+            return MatrixCursor(arrayOf("emoji")).apply { emoji.forEach { addRow(arrayOf<Any>(it)) } }
+        }
         override fun insert(uri: Uri, values: ContentValues?) = null
         override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
         override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
 
         companion object {
-            val requests = mutableListOf<String>()
+            // filled from several threads
+            val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+            val listRequests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+            var hasLists = true
+            fun reset() {
+                requests.clear()
+                listRequests.clear()
+                hasLists = true
+            }
             // 1x1 WebP
             val sticker: ByteArray = java.util.Base64.getDecoder()
                 .decode("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==")
@@ -171,8 +176,27 @@ class EmojiKitchenTest {
     }
 
     private companion object {
-        const val AUTHORITY = "${StickerSource.HELPER_PACKAGE}.source"
-        const val KEY = "01020304"
         const val OTHER_KEY = "05060708"
     }
+}
+
+private const val AUTHORITY = "${StickerSource.HELPER_PACKAGE}.source"
+private const val KEY = "01020304"
+
+/** installs [EmojiKitchenTest.FakeHelper] as the helper app, signed with [key] */
+fun installFakeHelper(keyboard: Context, key: String = KEY) {
+    val packageManager = shadowOf(keyboard.packageManager)
+    packageManager.getInternalMutablePackageInfo(keyboard.packageName).signatures = arrayOf(Signature(KEY))
+    packageManager.installPackage(PackageInfo().apply {
+        packageName = StickerSource.HELPER_PACKAGE
+        signatures = arrayOf(Signature(key))
+        applicationInfo = ApplicationInfo().also { it.packageName = StickerSource.HELPER_PACKAGE }
+        providers = arrayOf(ProviderInfo().also {
+            it.name = EmojiKitchenTest.FakeHelper::class.java.name
+            it.packageName = StickerSource.HELPER_PACKAGE
+            it.authority = AUTHORITY
+            it.applicationInfo = applicationInfo
+        })
+    })
+    Robolectric.buildContentProvider(EmojiKitchenTest.FakeHelper::class.java).create(AUTHORITY)
 }

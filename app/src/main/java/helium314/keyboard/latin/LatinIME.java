@@ -1418,6 +1418,10 @@ public class LatinIME extends InputMethodService implements
         }
     }
 
+    public EmojiKitchenController getEmojiKitchen() {
+        return mEmojiKitchen;
+    }
+
     /** null while there is a selection, as no sticker suggestion belongs to that */
     @Nullable
     public CharSequence getTextBeforeCursorForEmojiKitchen() {

@@ -47,6 +47,8 @@ import helium314.keyboard.latin.RichInputMethodSubtype;
 import helium314.keyboard.latin.SingleDictionaryFacilitator;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Colors;
+import helium314.keyboard.latin.emojikitchen.EmojiKitchenController;
+import helium314.keyboard.latin.emojikitchen.EmojiKitchenPageView;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.settings.SettingsValues;
 import helium314.keyboard.latin.utils.ResourceUtils;
@@ -62,6 +64,7 @@ import static helium314.keyboard.latin.common.Constants.NOT_A_COORDINATE;
  * <li> Emoji keyboard pages that can be scrolled by swiping horizontally or by selecting a tab.
  * <li> Back to main keyboard button and enter button.
  * </ol>
+ * The last page is not made of emoji keys, see {@link EmojiKitchenPageView}.
  * Because of the above reasons, this class doesn't extend {@link KeyboardView}.
  */
 public final class EmojiPalettesView extends LinearLayout
@@ -75,6 +78,8 @@ public final class EmojiPalettesView extends LinearLayout
     }
 
     private final class PagerAdapter extends RecyclerView.Adapter<PagerViewHolder> {
+        private static final int VIEW_TYPE_KEYS = 0;
+        private static final int VIEW_TYPE_KITCHEN = 1;
         private boolean mInitialized;
         private final Map<Integer, RecyclerView> mViews = new HashMap<>(mEmojiCategory.getShownCategories().size());
 
@@ -85,6 +90,12 @@ public final class EmojiPalettesView extends LinearLayout
                 public void onPageSelected(int position) {
                     var categoryId = (int) getItemId(position);
                     setCurrentCategory(EmojiCategory.Category.getEntries().get(categoryId), false);
+                    if (categoryId == EmojiCategory.Category.KITCHEN.ordinal()) {
+                        mEmojiCategory.setCurrentCategoryPageId(0);
+                        updateEmojiCategoryPageIdView();
+                        if (mKitchenPage != null) mKitchenPage.refresh();
+                        return;
+                    }
                     var recyclerView = mViews.get(position);
                     if (recyclerView != null) {
                         updateState(recyclerView, categoryId);
@@ -98,9 +109,18 @@ public final class EmojiPalettesView extends LinearLayout
             recyclerView.setItemViewCacheSize(mEmojiCategory.getShownCategories().size());
         }
 
+        @Override
+        public int getItemViewType(int position) {
+            return getItemId(position) == EmojiCategory.Category.KITCHEN.ordinal() ? VIEW_TYPE_KITCHEN : VIEW_TYPE_KEYS;
+        }
+
         @NonNull
         @Override
         public PagerViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            if (viewType == VIEW_TYPE_KITCHEN) {
+                return new PagerViewHolder(new EmojiKitchenPageView(parent.getContext(),
+                        EmojiPalettesView.this::onStickerInserted));
+            }
             var view = LayoutInflater.from(parent.getContext()).inflate(R.layout.emoji_category_view, parent, false);
             var viewHolder = new PagerViewHolder(view);
             var emojiRecyclerView = getRecyclerView(view);
@@ -125,6 +145,13 @@ public final class EmojiPalettesView extends LinearLayout
         @Override
         public void onBindViewHolder(PagerViewHolder holder, int position) {
             holder.mCategoryId = getItemId(position);
+            if (holder.itemView instanceof EmojiKitchenPageView kitchenPage) {
+                mViews.remove(position);
+                mKitchenPage = kitchenPage;
+                kitchenPage.show(mEmojiKitchen);
+                mInitialized = true;
+                return;
+            }
             var recyclerView = getRecyclerView(holder.itemView);
             mViews.put(position, recyclerView);
             recyclerView.setAdapter(new EmojiPalettesAdapter(
@@ -197,6 +224,8 @@ public final class EmojiPalettesView extends LinearLayout
     private KeyboardActionListener mKeyboardActionListener = KeyboardActionListener.EMPTY_LISTENER;
     private final EmojiCategory mEmojiCategory;
     private ViewPager2 mPager;
+    private EmojiKitchenController mEmojiKitchen;
+    private EmojiKitchenPageView mKitchenPage;
 
     public EmojiPalettesView(final Context context, final AttributeSet attrs) {
         this(context, attrs, R.attr.emojiPalettesViewStyle);
@@ -287,6 +316,8 @@ public final class EmojiPalettesView extends LinearLayout
             if (category != mEmojiCategory.getCurrentCategory()) {
                 setCurrentCategory(category, false);
                 updateEmojiCategoryPageIdView();
+            } else if (category == EmojiCategory.Category.KITCHEN && mKitchenPage != null) {
+                mKitchenPage.showFirstStep(); // tapping the tab again starts over
             }
         }
     }
@@ -356,6 +387,15 @@ public final class EmojiPalettesView extends LinearLayout
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
+    public void setEmojiKitchen(final EmojiKitchenController emojiKitchen) {
+        mEmojiKitchen = emojiKitchen;
+    }
+
+    private void onStickerInserted() {
+        if (Settings.getValues().mAlphaAfterEmojiInEmojiView)
+            mKeyboardActionListener.onCodeInput(KeyCode.ALPHA, NOT_A_COORDINATE, NOT_A_COORDINATE, false);
+    }
+
     public void startEmojiPalettes(final KeyVisualAttributes keyVisualAttr,
                final EditorInfo editorInfo, final KeyboardActionListener keyboardActionListener) {
         initialize();
@@ -367,6 +407,7 @@ public final class EmojiPalettesView extends LinearLayout
         mEmojiCategory.reloadRecents(); // in case recents changed from outside emoji keyboards
         setupSidePadding();
         initDictionaryFacilitator();
+        if (mKitchenPage != null) mKitchenPage.refresh(); // the text field may have changed
     }
 
     private void addRecentKey(Key key) {

@@ -554,7 +554,18 @@
     <string name="delete_swipe_words">Szavak</string>
     <string name="gesture_data_single_instance_per_word">Szavanként csak egy bejegyzést megjelenítése</string>
     <string name="emoji_kitchen_stickers">Emoji Kitchen matricák</string>
-    <string name="emoji_kitchen_stickers_summary">Két emoji után felajánlja a keveréküket matricaként. Az Emoji Kitchen segédapp kell hozzá.</string>
+    <string name="emoji_kitchen_stickers_summary">Két emoji után felajánlja a keveréküket matricaként, és keverő fület ad az emojibillentyűzethez. Az Emoji Kitchen segédapp kell hozzá.</string>
     <string name="emoji_kitchen_insert">Emoji Kitchen matrica beszúrása</string>
     <string name="emoji_kitchen_not_accepted">Ez a szövegmező nem fogadta el a matricát</string>
+    <string name="emoji_kitchen_tab">Emoji Kitchen</string>
+    <string name="emoji_kitchen_pick_first">Válaszd ki az első emojit</string>
+    <string name="emoji_kitchen_pick_mix">Válassz keveréket</string>
+    <string name="emoji_kitchen_back">Vissza</string>
+    <string name="emoji_kitchen_mix_description">%1$s és %2$s keveréke</string>
+    <string name="emoji_kitchen_loading">Betöltés…</string>
+    <string name="emoji_kitchen_no_images">Ez a szövegmező nem fogad matricát</string>
+    <string name="emoji_kitchen_password">Jelszómezőben nem használható matrica</string>
+    <string name="emoji_kitchen_no_helper">Telepítsd a billentyűzethez tartozó Emoji Kitchen segédappot</string>
+    <string name="emoji_kitchen_helper_failed">A segédapp nem adott listát. Frissítetted?</string>
+    <string name="emoji_kitchen_download_failed">Nem sikerült betölteni a matricát. Van internet?</string>
 </resources>

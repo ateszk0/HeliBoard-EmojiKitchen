@@ -1324,7 +1324,19 @@ New dictionary:
     <!-- new strings should go above the section for gesture data gathering -->
     <!-- Preference for showing Emoji Kitchen sticker suggestions -->
     <string name="emoji_kitchen_stickers">Emoji Kitchen stickers</string>
-    <string name="emoji_kitchen_stickers_summary">After two emoji, offer their mashup as a sticker. Needs the Emoji Kitchen helper app.</string>
+    <string name="emoji_kitchen_stickers_summary">After two emoji, offer their mashup as a sticker, and add a tab for mixing to the emoji keyboard. Needs the Emoji Kitchen helper app.</string>
     <string name="emoji_kitchen_insert">Insert Emoji Kitchen sticker</string>
     <string name="emoji_kitchen_not_accepted">This text field did not accept the sticker</string>
+    <!-- Emoji Kitchen tab of the emoji keyboard -->
+    <string name="emoji_kitchen_tab">Emoji Kitchen</string>
+    <string name="emoji_kitchen_pick_first">Choose the first emoji</string>
+    <string name="emoji_kitchen_pick_mix">Choose a mix</string>
+    <string name="emoji_kitchen_back">Back</string>
+    <string name="emoji_kitchen_mix_description">Mix of %1$s and %2$s</string>
+    <string name="emoji_kitchen_loading">Loading…</string>
+    <string name="emoji_kitchen_no_images">This text field does not accept stickers</string>
+    <string name="emoji_kitchen_password">Stickers can’t be used in password fields</string>
+    <string name="emoji_kitchen_no_helper">Install the Emoji Kitchen helper app that belongs to this keyboard</string>
+    <string name="emoji_kitchen_helper_failed">The helper app did not return a list. Is it up to date?</string>
+    <string name="emoji_kitchen_download_failed">Could not load the sticker. Are you online?</string>
 </resources>

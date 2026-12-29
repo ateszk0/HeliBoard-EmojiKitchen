@@ -50,7 +50,8 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
         CategoryProperties(Category.OBJECTS),
         CategoryProperties(Category.SYMBOLS),
         if (canShowFlagEmoji()) CategoryProperties(Category.FLAGS) else null,
-        CategoryProperties(Category.EMOTICONS)
+        CategoryProperties(Category.EMOTICONS),
+        if (Settings.getValues().mEmojiKitchenStickers) CategoryProperties(Category.KITCHEN) else null
     )
 
     private val categoryKeyboardMap = ConcurrentHashMap<Long, DynamicGridKeyboard>()
@@ -90,7 +91,8 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
 
     fun getCategoryTabIcon(category: Category) = categoryTabIconId[category.ordinal]
 
-    fun getAccessibilityDescription(category: Category) = context.getString(category.element.descriptionResId)
+    fun getAccessibilityDescription(category: Category) =
+        context.getString(category.element?.descriptionResId ?: R.string.emoji_kitchen_tab)
 
     val currentCategoryPageCount get() = getCategoryPageCount(currentCategory)
 
@@ -111,7 +113,8 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
     val recentTabId get() = getTabIdFromCategoryId(Category.RECENTS)
 
     private fun computeCategoryPageCount(category: Category): Int {
-        val keyboard = layoutSet.getKeyboard(category.element)
+        val element = category.element ?: return 1 // the Emoji Kitchen page has no keys
+        val keyboard = layoutSet.getKeyboard(element)
         return (keyboard.sortedKeys.size - 1) / computeMaxKeyCountPerPage() + 1
     }
 
@@ -143,7 +146,7 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
                 return kbd
             }
 
-            val keyboard = layoutSet.getKeyboard(category.element)
+            val keyboard = layoutSet.getKeyboard(requireNotNull(category.element))
             val keyCountPerPage = computeMaxKeyCountPerPage()
             val sortedKeysPages = sortKeysGrouped(keyboard.sortedKeys, keyCountPerPage)
             for (pageId in sortedKeysPages.indices) {
@@ -170,7 +173,8 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
         return MAX_LINE_COUNT_PER_PAGE * tempKeyboard.occupiedColumnCount
     }
 
-    enum class Category(val element: KeyboardElement, val iconAttr: Int) {
+    // the ordinal is saved in preferences, so add new categories at the end
+    enum class Category(val element: KeyboardElement?, val iconAttr: Int) {
         RECENTS(KeyboardElement.EMOJI_RECENTS, R.styleable.EmojiPalettesView_iconEmojiRecentsTab),
         SMILEYS(KeyboardElement.EMOJI_SMILEYS, R.styleable.EmojiPalettesView_iconEmojiSmileysTab),
         PEOPLE(KeyboardElement.EMOJI_PEOPLE, R.styleable.EmojiPalettesView_iconEmojiPeopleTab),
@@ -181,7 +185,8 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
         OBJECTS(KeyboardElement.EMOJI_OBJECTS, R.styleable.EmojiPalettesView_iconEmojiObjectsTab),
         SYMBOLS(KeyboardElement.EMOJI_SYMBOLS, R.styleable.EmojiPalettesView_iconEmojiSymbolsTab),
         FLAGS(KeyboardElement.EMOJI_FLAGS, R.styleable.EmojiPalettesView_iconEmojiFlagsTab),
-        EMOTICONS(KeyboardElement.EMOJI_EMOTICONS, R.styleable.EmojiPalettesView_iconEmojiEmoticonsTab)
+        EMOTICONS(KeyboardElement.EMOJI_EMOTICONS, R.styleable.EmojiPalettesView_iconEmojiEmoticonsTab),
+        KITCHEN(null, R.styleable.EmojiPalettesView_iconEmojiKitchenTab)
     }
 
     companion object {

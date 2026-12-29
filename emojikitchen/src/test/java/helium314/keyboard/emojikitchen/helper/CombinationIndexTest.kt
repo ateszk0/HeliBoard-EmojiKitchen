@@ -27,6 +27,17 @@ class CombinationIndexTest {
         assertEquals(heart, index.find("2764-fe0f", "2764-1f3fd"))
     }
 
+    @Test fun listedPartnersAreExactlyTheFindableOnes() {
+        val all = index.allEmoji()
+        assertEquals(619, all.size)
+        for (first in listOf("1f600", "2764", "1fae0")) {
+            val partners = index.partners(first).toSet()
+            assertTrue(partners.size > 100, "$first has ${partners.size} partners")
+            assertEquals(all.filter { index.find(first, it) != null }.toSet(), partners)
+        }
+        assertEquals(emptyList(), index.partners("61"))
+    }
+
     @Test fun unknownInputIsRejected() {
         assertNull(index.find("1f600", "61"))
         assertNull(index.find("1f600", "../../secret"))

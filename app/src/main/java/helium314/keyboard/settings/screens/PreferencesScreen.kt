@@ -131,7 +131,8 @@ fun createPreferencesSettings(context: Context) = listOf(
     },
     Setting(context, Settings.PREF_EMOJI_KITCHEN_STICKERS, R.string.emoji_kitchen_stickers,
         R.string.emoji_kitchen_stickers_summary) {
-        SwitchPreference(it, Defaults.PREF_EMOJI_KITCHEN_STICKERS)
+        // the emoji keyboard gets a tab, so it needs to be created again
+        SwitchPreference(it, Defaults.PREF_EMOJI_KITCHEN_STICKERS) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
     Setting(context, Settings.PREF_SHOW_NUMBER_ROW, R.string.number_row, R.string.number_row_summary) {
         SwitchPreference(it, Defaults.PREF_SHOW_NUMBER_ROW) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
