@@ -21,7 +21,7 @@ android {
         minSdk = 21
         targetSdk = 37
         versionCode = 3
-        versionName = "1.2"
+        versionName = "1.2" + System.getenv("KITCHEN_BUILD").orEmpty()
     }
 
     signingConfigs {

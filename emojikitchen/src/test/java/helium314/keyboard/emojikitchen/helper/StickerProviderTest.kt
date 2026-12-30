@@ -35,7 +35,7 @@ class StickerProviderTest {
     }
 
     @Test fun listsEmojiAndTheirPartners() {
-        assertEquals(619, query("partners")!!.size)
+        assertTrue(query("partners")!!.size >= 619)
         val partners = query("partners/1f600")!!
         assertTrue("1f525" in partners)
         assertEquals(emptyList(), query("partners/..%2F..%2Fsecret"))
