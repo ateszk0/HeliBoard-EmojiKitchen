@@ -21,7 +21,9 @@ class CombinationIndex private constructor(
 
     data class Combination(val left: String, val right: String, val date: Int) {
         val url get() = "https://www.gstatic.com/android/keyboard/emojikitchen/$date/${part(left)}/${part(left)}_${part(right)}.png"
-        val fileName get() = "sticker_${left}_${right}_$date.webp"
+        /** name of the files made from this combination, the date changes when Google redraws it */
+        val name get() = "${left}_${right}_$date"
+        val fileName get() = "sticker_$name.webp"
 
         private fun part(codepoints: String) = codepoints.split('-').joinToString("-") { "u$it" }
     }

@@ -1339,4 +1339,18 @@ New dictionary:
     <string name="emoji_kitchen_no_helper">Install the Emoji Kitchen helper app that belongs to this keyboard</string>
     <string name="emoji_kitchen_helper_failed">The helper app did not return a list. Is it up to date?</string>
     <string name="emoji_kitchen_download_failed">Could not load the sticker. Are you online?</string>
+    <string name="emoji_kitchen_update_helper">Update the Emoji Kitchen helper app</string>
+    <string name="emoji_kitchen_loading_progress">Loading… %1$d/%2$d</string>
+    <string name="emoji_kitchen_incomplete">Not everything could be loaded. Are you online?</string>
+    <string name="emoji_kitchen_random">Random mix</string>
+    <string name="emoji_kitchen_again">🎲 Another one</string>
+    <string name="emoji_kitchen_show_emoji">Choose the second emoji by its character</string>
+    <string name="emoji_kitchen_show_pictures">Show the pictures of the mixes</string>
+    <string name="emoji_kitchen_tap_to_send">Tap the picture to send it</string>
+    <string name="emoji_kitchen_saved">Favorite and recent mixes</string>
+    <string name="emoji_kitchen_add_favorite">☆ Favorite</string>
+    <string name="emoji_kitchen_remove_favorite">★ Favorite</string>
+    <string name="emoji_kitchen_favorite_added">Added to favorites</string>
+    <string name="emoji_kitchen_favorite_removed">Removed from favorites</string>
+    <string name="emoji_kitchen_favorites_full">There can be at most %d favorites</string>
 </resources>

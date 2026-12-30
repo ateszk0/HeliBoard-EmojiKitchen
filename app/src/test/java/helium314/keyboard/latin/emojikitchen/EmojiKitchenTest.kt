@@ -139,9 +139,11 @@ class EmojiKitchenTest {
     class FakeHelper : ContentProvider() {
         override fun onCreate() = true
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-            requests.add(uri.pathSegments.joinToString("/"))
+            val segments = uri.pathSegments
+            val thumbnail = segments[0] == "thumbnail"
+            (if (thumbnail) thumbnailRequests else requests).add(segments.takeLast(2).joinToString("/"))
             // there is no picture of 2764, like when a download fails
-            if (uri.pathSegments[0] != "1f600" || uri.pathSegments[1] !in listOf("1f600", "1f525"))
+            if (offline || segments[segments.size - 2] != "1f600" || segments.last() !in mixable)
                 throw FileNotFoundException()
             val file = File.createTempFile("fake", ".webp", context!!.cacheDir)
             file.writeBytes(sticker)
@@ -151,9 +153,7 @@ class EmojiKitchenTest {
         override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? {
             listRequests.add(uri.pathSegments.joinToString("/"))
             if (!hasLists) return null // the helper of version 1.0
-            // not in the order of the emoji palette
-            val emoji = listOf("1f525", "2764-fe0f", "1f600")
-            return MatrixCursor(arrayOf("emoji")).apply { emoji.forEach { addRow(arrayOf<Any>(it)) } }
+            return MatrixCursor(arrayOf("emoji")).apply { partners.forEach { addRow(arrayOf<Any>(it)) } }
         }
         override fun insert(uri: Uri, values: ContentValues?) = null
         override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
@@ -162,12 +162,22 @@ class EmojiKitchenTest {
         companion object {
             // filled from several threads
             val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+            val thumbnailRequests: MutableList<String> = Collections.synchronizedList(mutableListOf())
             val listRequests: MutableList<String> = Collections.synchronizedList(mutableListOf())
             var hasLists = true
+            var offline = false
+            // not in the order of the emoji palette
+            var partners = listOf("1f525", "2764-fe0f", "1f600")
+            // the second emoji there are pictures for, with 1f600 as first one
+            var mixable = setOf("1f600", "1f525")
             fun reset() {
                 requests.clear()
+                thumbnailRequests.clear()
                 listRequests.clear()
                 hasLists = true
+                offline = false
+                partners = listOf("1f525", "2764-fe0f", "1f600")
+                mixable = setOf("1f600", "1f525")
             }
             // 1x1 WebP
             val sticker: ByteArray = java.util.Base64.getDecoder()
@@ -184,12 +194,14 @@ private const val AUTHORITY = "${StickerSource.HELPER_PACKAGE}.source"
 private const val KEY = "01020304"
 
 /** installs [EmojiKitchenTest.FakeHelper] as the helper app, signed with [key] */
-fun installFakeHelper(keyboard: Context, key: String = KEY) {
+fun installFakeHelper(keyboard: Context, key: String = KEY, version: Int = 3) {
     val packageManager = shadowOf(keyboard.packageManager)
     packageManager.getInternalMutablePackageInfo(keyboard.packageName).signatures = arrayOf(Signature(KEY))
     packageManager.installPackage(PackageInfo().apply {
         packageName = StickerSource.HELPER_PACKAGE
         signatures = arrayOf(Signature(key))
+        @Suppress("DEPRECATION")
+        versionCode = version
         applicationInfo = ApplicationInfo().also { it.packageName = StickerSource.HELPER_PACKAGE }
         providers = arrayOf(ProviderInfo().also {
             it.name = EmojiKitchenTest.FakeHelper::class.java.name

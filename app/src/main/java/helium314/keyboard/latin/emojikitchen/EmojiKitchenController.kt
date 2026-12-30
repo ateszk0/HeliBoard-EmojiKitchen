@@ -8,7 +8,6 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.util.LruCache
 import android.view.View
 import android.widget.ImageButton
 import androidx.core.content.FileProvider
@@ -29,9 +28,6 @@ import helium314.keyboard.latin.settings.Settings
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
 
 /**
  * Offers Emoji Kitchen stickers and inserts them on tap:
@@ -41,13 +37,10 @@ import java.util.concurrent.TimeUnit
 class EmojiKitchenController(private val latinIME: LatinIME) {
     private val handler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
-    // several pictures of the mix tab are loaded at the same time
-    private val pictureExecutor = ThreadPoolExecutor(PICTURE_THREADS, PICTURE_THREADS, 30, TimeUnit.SECONDS,
-        LinkedBlockingQueue()).apply { allowCoreThreadTimeOut(true) }
-    private val pictures = object : LruCache<EmojiPair, Bitmap>(PICTURE_CACHE_BYTES) {
-        override fun sizeOf(key: EmojiPair, value: Bitmap) = value.byteCount
-    }
     private val update = Runnable { updateNow() }
+
+    /** the small pictures of the mix tab */
+    val thumbnails = MixThumbnails({ StickerSource.thumbnail(latinIME, it) }, { SavedMixes.file(latinIME, it) })
 
     private var button: ImageButton? = null
     private var pair: EmojiPair? = null
@@ -57,6 +50,9 @@ class EmojiKitchenController(private val latinIME: LatinIME) {
 
     /** the first emoji chosen in the mix tab, null while choosing it */
     var chosenEmoji: EmojiChoice? = null
+
+    /** whether the second emoji gets chosen by its character instead of the picture of the mix */
+    var chooseByEmoji = false
 
     fun setButton(newButton: ImageButton?) {
         if (newButton !== button) button?.isVisible = false // there may be no suggestion strip now
@@ -84,9 +80,10 @@ class EmojiKitchenController(private val latinIME: LatinIME) {
         reset()
         button = null
         executor.shutdown()
-        pictureExecutor.shutdown()
-        pictures.evictAll()
+        thumbnails.destroy()
     }
+
+    fun trimMemory() = thumbnails.trimMemory()
 
     private fun updateNow() {
         val newPair = if (button == null || acceptedMimeType() == null) null
@@ -121,6 +118,7 @@ class EmojiKitchenController(private val latinIME: LatinIME) {
         Settings.getValues().mInputAttributes.mIsPasswordField -> R.string.emoji_kitchen_password
         acceptedMimeType() == null -> R.string.emoji_kitchen_no_images
         !StickerSource.isHelperAvailable(latinIME) -> R.string.emoji_kitchen_no_helper
+        StickerSource.isHelperOutdated(latinIME) -> R.string.emoji_kitchen_update_helper
         else -> null
     }
 
@@ -141,20 +139,13 @@ class EmojiKitchenController(private val latinIME: LatinIME) {
     }
 
     /**
-     * Gives [callback] the picture of [pair], or null if it can't be loaded.
-     * Cancel the returned future if the picture is not needed any more.
+     * Gives [callback] the picture of the sticker of [pair] in full size, or null if it can't be loaded.
+     * Cancel the returned future if it is not needed any more, so it doesn't delay what comes after.
      */
-    fun loadPicture(pair: EmojiPair, callback: (Bitmap?) -> Unit): Future<*>? {
-        pictures.get(pair)?.let {
-            callback(it)
-            return null
-        }
-        if (pictureExecutor.isShutdown) return null
-        return pictureExecutor.submit {
-            val bitmap = StickerSource.fetch(latinIME, pair)?.let {
-                BitmapFactory.decodeFile(it.path, BitmapFactory.Options().apply { inSampleSize = 2 })
-            }
-            if (bitmap != null) pictures.put(pair, bitmap)
+    fun loadSticker(pair: EmojiPair, callback: (Bitmap?) -> Unit): Future<*>? {
+        if (executor.isShutdown) return null
+        return executor.submit {
+            val bitmap = StickerSource.fetch(latinIME, pair)?.let { BitmapFactory.decodeFile(it.path) }
             handler.post { callback(bitmap) }
         }
     }
@@ -167,15 +158,49 @@ class EmojiKitchenController(private val latinIME: LatinIME) {
         if (executor.isShutdown) return
         feedback(view)
         val tappedIn = textField
-        // not on the executor of the pictures, so the tap does not wait for those still loading
+        // not on the threads of the thumbnails, so the tap does not wait for those still loading
         executor.execute {
             val file = StickerSource.fetch(latinIME, pair)
             handler.post {
                 if (tappedIn != textField) return@post // the user has moved on
                 if (file == null) toast(R.string.emoji_kitchen_download_failed)
-                else if (insert(file)) onInserted()
+                else if (insert(pair, file)) onInserted()
             }
         }
+    }
+
+    fun favorites() = SavedMixes.favorites(latinIME)
+
+    /** the favorite mixes, then the recently sent ones */
+    fun savedMixes() = (favorites() + SavedMixes.recents(latinIME)).distinct()
+
+    fun isFavorite(pair: EmojiPair) = pair in favorites()
+
+    /** adds [pair] to the favorites or removes it, after a long press on [view] */
+    fun toggleFavorite(pair: EmojiPair, view: View) {
+        feedback(view)
+        if (isFavorite(pair)) {
+            SavedMixes.removeFavorite(latinIME, pair)
+            toast(R.string.emoji_kitchen_favorite_removed)
+            return
+        }
+        if (!SavedMixes.addFavorite(latinIME, pair)) {
+            toast(latinIME.getString(R.string.emoji_kitchen_favorites_full, SavedMixes.MAX_FAVORITES))
+            return
+        }
+        toast(R.string.emoji_kitchen_favorite_added)
+        if (executor.isShutdown) return
+        executor.execute {
+            val file = StickerSource.fetch(latinIME, pair) ?: return@execute
+            SavedMixes.keep(latinIME, pair, file)
+        }
+    }
+
+    /** remembers a mix which was sent */
+    private fun remember(pair: EmojiPair, sticker: File) {
+        if (Settings.getValues().mIncognitoModeEnabled) return
+        SavedMixes.addRecent(latinIME, pair)
+        SavedMixes.keep(latinIME, pair, sticker) // small file, the tap is done already
     }
 
     private fun show() {
@@ -191,12 +216,13 @@ class EmojiKitchenController(private val latinIME: LatinIME) {
 
     private fun insertSuggestion() {
         val file = sticker ?: return
+        val suggested = pair ?: return
         feedback(button)
-        insert(file)
+        insert(suggested, file)
     }
 
     /** returns whether the text field took the sticker */
-    private fun insert(file: File): Boolean {
+    private fun insert(pair: EmojiPair, file: File): Boolean {
         val mime = acceptedMimeType()
         if (mime == null) {
             toast(R.string.emoji_kitchen_not_accepted)
@@ -211,19 +237,19 @@ class EmojiKitchenController(private val latinIME: LatinIME) {
         val content = InputContentInfoCompat(uri, ClipDescription("Emoji Kitchen sticker", arrayOf(mime)), null)
         val accepted = InputConnectionCompat.commitContent(connection, editorInfo, content,
             InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)
-        if (!accepted) toast(R.string.emoji_kitchen_not_accepted)
+        if (accepted) remember(pair, file)
+        else toast(R.string.emoji_kitchen_not_accepted)
         return accepted
     }
 
     private fun feedback(view: View?) = AudioAndHapticFeedbackManager.getInstance()
         .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, view, HapticEvent.KEY_PRESS)
 
-    private fun toast(message: Int) =
-        KeyboardSwitcher.getInstance().showToast(latinIME.getString(message), true)
+    private fun toast(message: Int) = toast(latinIME.getString(message))
+
+    private fun toast(message: String) = KeyboardSwitcher.getInstance().showToast(message, true)
 
     companion object {
         private const val UPDATE_DELAY_MS = 150L
-        private const val PICTURE_THREADS = 4
-        private const val PICTURE_CACHE_BYTES = 12 * 1024 * 1024
     }
 }

@@ -16,6 +16,7 @@ import java.io.FileNotFoundException
 /**
  * Gives the keyboard the sticker for `content://<authority>/<emoji>/<emoji>`, where emoji are
  * hexadecimal codepoints separated by `-`. Nothing but those two ever reaches this app.
+ * `content://<authority>/thumbnail/<emoji>/<emoji>` is a small picture of the same, for choosing.
  *
  * Querying `content://<authority>/partners` lists the emoji which can be mixed, and
  * `content://<authority>/partners/<emoji>` those which can be mixed with that one.
@@ -28,9 +29,12 @@ class StickerProvider : ContentProvider() {
         checkCaller()
         if (mode != "r") throw SecurityException("read only")
         val segments = uri.pathSegments
-        if (segments.size != 2) throw FileNotFoundException("expected two emoji")
+        val thumbnail = segments.size == 3 && segments[0] == "thumbnail"
+        if (segments.size != 2 && !thumbnail) throw FileNotFoundException("expected two emoji")
+        val (first, second) = segments.takeLast(2)
         val file = try {
-            StickerStore.get(context!!, segments[0], segments[1])
+            if (thumbnail) StickerStore.thumbnail(context!!, first, second)
+            else StickerStore.get(context!!, first, second)
         } catch (e: Exception) {
             Log.w("StickerProvider", "could not create sticker", e)
             throw FileNotFoundException("could not create sticker")

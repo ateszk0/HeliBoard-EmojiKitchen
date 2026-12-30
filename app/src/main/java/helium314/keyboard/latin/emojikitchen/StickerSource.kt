@@ -18,8 +18,10 @@ object StickerSource {
     const val HELPER_PACKAGE = "helium314.keyboard.emojikitchen.helper"
     private const val HELPER_AUTHORITY = "$HELPER_PACKAGE.source"
     const val MAX_BYTES = 100_000
+    /** version 1.2 of the helper, which makes thumbnails */
+    private const val MIN_HELPER_VERSION = 3
     private const val MAX_CACHED = 300
-    private val CODEPOINTS = Regex("[0-9a-f]+(-[0-9a-f]+)*")
+    val CODEPOINTS = Regex("[0-9a-f]+(-[0-9a-f]+)*")
 
     /** must match res/xml/sticker_provider_path.xml */
     fun directory(context: Context) = File(context.cacheDir, "sticker")
@@ -29,6 +31,14 @@ object StickerSource {
         val packageManager = context.packageManager
         return packageManager.resolveContentProvider(HELPER_AUTHORITY, 0)?.packageName == HELPER_PACKAGE
                 && packageManager.checkSignatures(context.packageName, HELPER_PACKAGE) == PackageManager.SIGNATURE_MATCH
+    }
+
+    /** whether the installed helper is too old for the tab of the emoji keyboard */
+    @Suppress("DEPRECATION") // longVersionCode requires API 28
+    fun isHelperOutdated(context: Context) = try {
+        context.packageManager.getPackageInfo(HELPER_PACKAGE, 0).versionCode < MIN_HELPER_VERSION
+    } catch (e: PackageManager.NameNotFoundException) {
+        true
     }
 
     /**
@@ -66,7 +76,9 @@ object StickerSource {
             return file
         }
         return try {
-            val bytes = read(context, pair)?.takeIf { isSticker(it) } ?: return null
+            // recent and favorite mixes are kept, so they don't need the helper to download anything
+            val bytes = (SavedMixes.file(context, pair).takeIf { it.isFile }?.readBytes()
+                ?: read(context, listOf(pair.first, pair.second)))?.takeIf { isSticker(it) } ?: return null
             directory(context).mkdirs()
             val temporary = File.createTempFile("receive", ".tmp", directory(context))
             temporary.writeBytes(bytes)
@@ -82,9 +94,20 @@ object StickerSource {
         }
     }
 
-    private fun read(context: Context, pair: EmojiPair): ByteArray? {
+    /** a small picture of [pair] to choose it from, or null. Blocks while the helper is downloading. */
+    fun thumbnail(context: Context, pair: EmojiPair): ByteArray? {
+        if (!isHelperAvailable(context)) return null
+        return try {
+            read(context, listOf("thumbnail", pair.first, pair.second))?.takeIf { isSticker(it) }
+        } catch (e: Exception) {
+            Log.i(TAG, "no thumbnail: ${e.message}")
+            null
+        }
+    }
+
+    private fun read(context: Context, path: List<String>): ByteArray? {
         val uri = Uri.Builder().scheme("content").authority(HELPER_AUTHORITY)
-            .appendPath(pair.first).appendPath(pair.second).build()
+            .apply { path.forEach { appendPath(it) } }.build()
         // unstable, so the keyboard does not get killed if the helper dies
         val client = context.contentResolver.acquireUnstableContentProviderClient(HELPER_AUTHORITY) ?: return null
         try {

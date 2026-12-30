@@ -568,4 +568,18 @@
     <string name="emoji_kitchen_no_helper">Telepítsd a billentyűzethez tartozó Emoji Kitchen segédappot</string>
     <string name="emoji_kitchen_helper_failed">A segédapp nem adott listát. Frissítetted?</string>
     <string name="emoji_kitchen_download_failed">Nem sikerült betölteni a matricát. Van internet?</string>
+    <string name="emoji_kitchen_update_helper">Frissítsd az Emoji Kitchen segédappot</string>
+    <string name="emoji_kitchen_loading_progress">Betöltés… %1$d/%2$d</string>
+    <string name="emoji_kitchen_incomplete">Nem töltődött be minden. Van internet?</string>
+    <string name="emoji_kitchen_random">Véletlen keverék</string>
+    <string name="emoji_kitchen_again">🎲 Másik</string>
+    <string name="emoji_kitchen_show_emoji">A második emoji kiválasztása karakter alapján</string>
+    <string name="emoji_kitchen_show_pictures">A keverékek képeinek mutatása</string>
+    <string name="emoji_kitchen_tap_to_send">Koppints a képre a küldéshez</string>
+    <string name="emoji_kitchen_saved">Kedvenc és legutóbbi keverékek</string>
+    <string name="emoji_kitchen_add_favorite">☆ Kedvenc</string>
+    <string name="emoji_kitchen_remove_favorite">★ Kedvenc</string>
+    <string name="emoji_kitchen_favorite_added">Kedvencekhez adva</string>
+    <string name="emoji_kitchen_favorite_removed">Törölve a kedvencek közül</string>
+    <string name="emoji_kitchen_favorites_full">Legfeljebb %d kedvenc lehet</string>
 </resources>

@@ -49,6 +49,7 @@ object EmojiCatalog {
         return normalize(result.joinToString("-"))
     }
 
-    private fun toEmoji(codepoints: String) =
+    /** the characters of [codepoints] */
+    fun toEmoji(codepoints: String) =
         codepoints.split('-').joinToString("") { String(Character.toChars(it.toInt(16))) }
 }
