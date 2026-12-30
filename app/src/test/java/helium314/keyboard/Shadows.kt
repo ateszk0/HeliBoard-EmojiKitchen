@@ -136,6 +136,8 @@ class ShadowInputMethodService {
         var currentInputType = InputType.TYPE_CLASS_TEXT
         var acceptedMimeTypes = emptyArray<String>()
         var committedContent: InputContentInfo? = null
+        var packageName: String? = null
+        var privateImeOptions: String? = null
 
         // convenience for access
         val textBeforeCursor get() = text.substring(0, selectionStart)
@@ -157,12 +159,16 @@ class ShadowInputMethodService {
             currentInputType = InputType.TYPE_CLASS_TEXT
             acceptedMimeTypes = emptyArray()
             committedContent = null
+            packageName = null
+            privateImeOptions = null
         }
     }
 
     @Implementation
     fun getCurrentInputEditorInfo() = EditorInfo().apply {
         inputType = currentInputType
+        packageName = ShadowInputMethodService.packageName
+        privateImeOptions = ShadowInputMethodService.privateImeOptions
         EditorInfoCompat.setContentMimeTypes(this, acceptedMimeTypes)
         // anything else?
     }

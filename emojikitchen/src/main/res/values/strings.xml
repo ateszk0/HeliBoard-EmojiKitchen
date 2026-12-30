@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Emoji Kitchen helper</string>
-    <string name="explanation">Downloads Emoji Kitchen images from Google (www.gstatic.com) for HeliBoard Kitchen and turns them into stickers. The keyboard itself has no internet permission. This app only receives the two emoji, never anything else you type.</string>
+    <string name="explanation">Downloads for HeliBoard Kitchen, which has no internet permission itself: Emoji Kitchen images from Google (www.gstatic.com) for stickers, and GIFs from KLIPY (klipy.com). This app only receives the two emoji of a sticker and the words typed into the GIF search, never anything else you type.</string>
     <string name="keyboard_ok">HeliBoard Kitchen is installed and can use this app.</string>
     <string name="keyboard_missing">HeliBoard Kitchen is not installed.</string>
     <string name="keyboard_wrong_signature">The installed HeliBoard Kitchen is signed with a different key, so it cannot use this app. Install both APKs from the same build.</string>
@@ -9,6 +9,21 @@
     <string name="test_running">Downloading…</string>
     <string name="test_ok">It works: %1$d kB sticker.</string>
     <string name="test_failed">Failed: %1$s</string>
-    <string name="clear_cache">Delete downloaded stickers</string>
+    <string name="clear_cache">Delete downloaded stickers and GIFs</string>
     <string name="cache_cleared">Deleted.</string>
+    <string name="gif_title">GIF search</string>
+    <string name="gif_explanation">The GIF search needs a free API key of KLIPY:\n1. Tap \"Get a key\" and sign up.\n2. Under API Keys, choose Add Platform and create a key.\n3. Copy the key, paste it below and tap \"Save and test\".\nThe free test key allows 100 searches per hour.</string>
+    <string name="gif_get_key">Get a key (partner.klipy.com)</string>
+    <string name="gif_key_hint">KLIPY API key</string>
+    <string name="gif_save">Save and test</string>
+    <string name="gif_remove_key">Remove key</string>
+    <string name="gif_no_key">No key saved yet.</string>
+    <string name="gif_key_saved">A key is saved, it ends with %1$s.</string>
+    <string name="gif_key_invalid">This does not look like an API key.</string>
+    <string name="gif_test_ok">It works: %1$d GIFs found.</string>
+    <string name="gif_nothing">KLIPY answered, but without any usable GIF.</string>
+    <string name="gif_bad_key">KLIPY does not accept the key (%1$s).</string>
+    <string name="gif_rate_limited">Too many searches with this key, try again later (%1$s).</string>
+    <string name="gif_network">Could not reach KLIPY (%1$s).</string>
+    <string name="sticker_title">Emoji Kitchen stickers</string>
 </resources>

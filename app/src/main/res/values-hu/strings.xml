@@ -582,4 +582,17 @@
     <string name="emoji_kitchen_favorite_added">Kedvencekhez adva</string>
     <string name="emoji_kitchen_favorite_removed">Törölve a kedvencek közül</string>
     <string name="emoji_kitchen_favorites_full">Legfeljebb %d kedvenc lehet</string>
+    <string name="gif">GIF</string>
+    <string name="gif_search_hint">Keresés a KLIPY-n</string>
+    <string name="gif_powered_by">Powered by KLIPY</string>
+    <string name="gif_no_results">Nincs ilyen GIF</string>
+    <string name="gif_no_key">A GIF-keresőhöz ingyenes KLIPY API-kulcs kell. Az Emoji Kitchen segédappban add meg.</string>
+    <string name="gif_bad_key">A KLIPY nem fogadja el az API-kulcsot. Ellenőrizd az Emoji Kitchen segédappban.</string>
+    <string name="gif_rate_limited">Most túl sok volt a keresés, próbáld később</string>
+    <string name="gif_network">Nem sikerült betölteni a GIF-eket. Ellenőrizd az internetkapcsolatot.</string>
+    <string name="gif_open_helper">Segédapp megnyitása</string>
+    <string name="gif_retry">Újra</string>
+    <string name="gif_load_failed">Ezt a GIF-et nem sikerült betölteni</string>
+    <string name="gif_not_accepted">Ez a szövegmező nem fogad GIF-et</string>
+    <string name="gif_not_sent">A GIF-et nem sikerült elküldeni</string>
 </resources>

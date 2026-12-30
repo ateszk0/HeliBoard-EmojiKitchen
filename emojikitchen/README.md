@@ -1,4 +1,4 @@
-# Emoji Kitchen stickers
+# Emoji Kitchen stickers and GIF search
 
 HeliBoard Kitchen offers Emoji Kitchen mashups in two places:
 
@@ -18,6 +18,22 @@ In the tab
 Tapping a mashup inserts a transparent 512x512 WebP of at most 100 kB, as `image/webp.wasticker` if the text field
 lists that type, otherwise as `image/webp`. Nothing is loaded if the field does not accept images.
 
+## GIF search
+
+The GIF key of the toolbar opens a search above the keyboard. It shows what is popular on
+[KLIPY](https://klipy.com), searches when typing pauses, and a tap sends the GIF as `image/gif` to the text field
+the search was opened from. It is only offered if that field accepts GIFs. Updating from a version without GIF
+search adds the key to the toolbar, next to the emoji key.
+
+It needs a free API key of KLIPY, entered in the helper app (get one at
+[partner.klipy.com](https://partner.klipy.com/api-keys)). A test key allows 100 requests per hour, a production key
+can be requested there. The key is not part of this repository or of the APKs.
+
+The words typed into the search, the country of the phone's language setting and a random id are sent to KLIPY,
+which also sees the IP address. Nothing else of what is typed leaves the keyboard.
+
+The request format follows [KLIPY's Android demo app](https://github.com/KLIPY-com/klipy-android-demo-app).
+
 ## Two apps
 
 | app | application id | internet |
@@ -32,7 +48,10 @@ index, and gets small pictures from `content://…/thumbnail/<emoji>/<emoji>`. T
 images, so a sticker of a mix which was shown needs no second download. Both sides check that the other one is
 signed with the same key.
 
-The tab needs version 1.2 or later of the helper app.
+For the GIF search, the keyboard calls the provider with `gifs`, the words and a page number, and gets the pictures
+from `content://…/gif?url=…`. The helper only contacts `klipy.com` servers, and the API key stays in it.
+
+The tab needs version 1.2 or later of the helper app, the GIF search version 1.3 or later.
 
 The keyboard's application id differs from upstream HeliBoard, so both can be installed. Use
 _Settings → Advanced → Backup and restore_ to move settings over.
@@ -84,4 +103,4 @@ The list of combinations is part of the helper app. To update it, get `app/metad
 python3 tools/make-emoji-kitchen-index/make_index.py metadata.json emojikitchen/src/main/assets/combinations.bin
 ```
 
-Emoji Kitchen artwork belongs to Google. It is downloaded on demand and not part of this repository.
+Emoji Kitchen artwork belongs to Google, GIFs belong to their authors. It is downloaded on demand and not part of this repository.

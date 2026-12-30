@@ -16,7 +16,7 @@ import java.io.File
 object StickerSource {
     private const val TAG = "StickerSource"
     const val HELPER_PACKAGE = "helium314.keyboard.emojikitchen.helper"
-    private const val HELPER_AUTHORITY = "$HELPER_PACKAGE.source"
+    internal const val HELPER_AUTHORITY = "$HELPER_PACKAGE.source"
     const val MAX_BYTES = 100_000
     /** version 1.2 of the helper, which makes thumbnails */
     private const val MIN_HELPER_VERSION = 3

@@ -1353,4 +1353,17 @@ New dictionary:
     <string name="emoji_kitchen_favorite_added">Added to favorites</string>
     <string name="emoji_kitchen_favorite_removed">Removed from favorites</string>
     <string name="emoji_kitchen_favorites_full">There can be at most %d favorites</string>
+    <string name="gif">GIF</string>
+    <string name="gif_search_hint">Search KLIPY</string>
+    <string name="gif_powered_by">Powered by KLIPY</string>
+    <string name="gif_no_results">No GIFs found</string>
+    <string name="gif_no_key">The GIF search needs a free KLIPY API key. Enter it in the Emoji Kitchen helper app.</string>
+    <string name="gif_bad_key">KLIPY does not accept the API key. Check it in the Emoji Kitchen helper app.</string>
+    <string name="gif_rate_limited">Too many searches for now, try again later</string>
+    <string name="gif_network">Could not load GIFs. Check the internet connection.</string>
+    <string name="gif_open_helper">Open helper app</string>
+    <string name="gif_retry">Try again</string>
+    <string name="gif_load_failed">Could not load this GIF</string>
+    <string name="gif_not_accepted">This text field does not accept GIFs</string>
+    <string name="gif_not_sent">The GIF could not be sent</string>
 </resources>

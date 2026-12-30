@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Emoji Kitchen segéd</string>
-    <string name="explanation">Ez az app tölti le a Google-től (www.gstatic.com) az Emoji Kitchen képeket a HeliBoard Kitchen számára, és matricát készít belőlük. Magának a billentyűzetnek nincs internetengedélye. Ez az app csak a két emojit kapja meg, a többi beírt szöveget soha.</string>
+    <string name="explanation">Ez az app tölt le a HeliBoard Kitchen számára, mert magának a billentyűzetnek nincs internetengedélye: a matricákhoz az Emoji Kitchen képeket a Google-től (www.gstatic.com), a GIF-eket pedig a KLIPY-től (klipy.com). Ez az app csak a matrica két emojiját és a GIF-keresőbe beírt szavakat kapja meg, a többi beírt szöveget soha.</string>
     <string name="keyboard_ok">A HeliBoard Kitchen telepítve van, és tudja használni ezt az appot.</string>
     <string name="keyboard_missing">A HeliBoard Kitchen nincs telepítve.</string>
     <string name="keyboard_wrong_signature">A telepített HeliBoard Kitchen más kulccsal van aláírva, ezért nem tudja használni ezt az appot. Mindkét APK-t ugyanabból a fordításból telepítsd.</string>
@@ -9,6 +9,21 @@
     <string name="test_running">Letöltés…</string>
     <string name="test_ok">Működik: %1$d kB-os matrica.</string>
     <string name="test_failed">Nem sikerült: %1$s</string>
-    <string name="clear_cache">Letöltött matricák törlése</string>
+    <string name="clear_cache">Letöltött matricák és GIF-ek törlése</string>
     <string name="cache_cleared">Törölve.</string>
+    <string name="gif_title">GIF-kereső</string>
+    <string name="gif_explanation">A GIF-keresőhöz saját, ingyenes KLIPY API-kulcs kell:\n1. Koppints a \"Kulcs igénylése\" gombra, és regisztrálj.\n2. Az API Keys oldalon válaszd az Add Platform gombot, és hozz létre egy kulcsot.\n3. Másold ki a kulcsot, illeszd be ide lent, és koppints a \"Mentés és teszt\" gombra.\nAz ingyenes tesztkulccsal óránként 100 keresés lehet.</string>
+    <string name="gif_get_key">Kulcs igénylése (partner.klipy.com)</string>
+    <string name="gif_key_hint">KLIPY API-kulcs</string>
+    <string name="gif_save">Mentés és teszt</string>
+    <string name="gif_remove_key">Kulcs törlése</string>
+    <string name="gif_no_key">Még nincs elmentett kulcs.</string>
+    <string name="gif_key_saved">Van elmentett kulcs, a vége: %1$s.</string>
+    <string name="gif_key_invalid">Ez nem tűnik API-kulcsnak.</string>
+    <string name="gif_test_ok">Működik: %1$d GIF jött.</string>
+    <string name="gif_nothing">A KLIPY válaszolt, de nem volt benne használható GIF.</string>
+    <string name="gif_bad_key">A KLIPY nem fogadja el a kulcsot (%1$s).</string>
+    <string name="gif_rate_limited">Túl sok keresés ezzel a kulccsal, próbáld később (%1$s).</string>
+    <string name="gif_network">Nem sikerült elérni a KLIPY-t (%1$s).</string>
+    <string name="sticker_title">Emoji Kitchen matricák</string>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="gif_grid" type="id" />
+    <item name="gif_field" type="id" />
+    <item name="gif_message" type="id" />
+    <item name="gif_action" type="id" />
+</resources>

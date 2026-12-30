@@ -11,6 +11,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.view.View
 import android.widget.ImageButton
@@ -140,6 +141,7 @@ class EmojiKitchenTest {
         override fun onCreate() = true
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
             val segments = uri.pathSegments
+            if (segments[0] == "gif") return openGif(uri.getQueryParameter("url")!!)
             val thumbnail = segments[0] == "thumbnail"
             (if (thumbnail) thumbnailRequests else requests).add(segments.takeLast(2).joinToString("/"))
             // there is no picture of 2764, like when a download fails
@@ -148,6 +150,30 @@ class EmojiKitchenTest {
             val file = File.createTempFile("fake", ".webp", context!!.cacheDir)
             file.writeBytes(sticker)
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        private fun openGif(url: String): ParcelFileDescriptor {
+            gifFiles.add(url)
+            if (offline) throw FileNotFoundException()
+            val file = File.createTempFile("fake", ".gif", context!!.cacheDir)
+            file.writeBytes(gif)
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+            assertEquals("gifs", method)
+            val page = extras!!.getInt("page")
+            gifSearches.add("$page:$arg")
+            return Bundle().apply {
+                putString("status", gifStatus)
+                if (gifStatus != "ok") return@apply
+                putBoolean("has_next", false)
+                // nothing found for "nothing"
+                val count = if (arg == "nothing") 0 else 2
+                putStringArray("previews", Array(count) { "https://static.klipy.com/$it-small.gif" })
+                putStringArray("urls", Array(count) { "https://static.klipy.com/$it.gif" })
+                putIntArray("widths", IntArray(count) { 200 })
+                putIntArray("heights", IntArray(count) { 100 + it * 100 })
+                putStringArray("titles", Array(count) { "gif $it" })
+            }
         }
         override fun getType(uri: Uri) = MIME_WEBP
         override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? {
@@ -166,6 +192,12 @@ class EmojiKitchenTest {
             val listRequests: MutableList<String> = Collections.synchronizedList(mutableListOf())
             var hasLists = true
             var offline = false
+            val gifSearches: MutableList<String> = Collections.synchronizedList(mutableListOf())
+            val gifFiles: MutableList<String> = Collections.synchronizedList(mutableListOf())
+            var gifStatus = "ok"
+            // 1x1 GIF
+            val gif: ByteArray = java.util.Base64.getDecoder()
+                .decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
             // not in the order of the emoji palette
             var partners = listOf("1f525", "2764-fe0f", "1f600")
             // the second emoji there are pictures for, with 1f600 as first one
@@ -174,6 +206,9 @@ class EmojiKitchenTest {
                 requests.clear()
                 thumbnailRequests.clear()
                 listRequests.clear()
+                gifSearches.clear()
+                gifFiles.clear()
+                gifStatus = "ok"
                 hasLists = true
                 offline = false
                 partners = listOf("1f525", "2764-fe0f", "1f600")

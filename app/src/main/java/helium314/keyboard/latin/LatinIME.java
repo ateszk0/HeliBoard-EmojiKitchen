@@ -50,6 +50,7 @@ import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.InputPointers;
 import helium314.keyboard.latin.define.DebugFlags;
 import helium314.keyboard.latin.emojikitchen.EmojiKitchenController;
+import helium314.keyboard.latin.gif.GifSender;
 import helium314.keyboard.latin.dictionary.history.UserHistoryDictUtils;
 import helium314.keyboard.latin.inputlogic.InputLogic;
 import helium314.keyboard.latin.settings.Settings;
@@ -139,6 +140,7 @@ public class LatinIME extends InputMethodService implements
 
     private final ClipboardHistoryManager mClipboardHistoryManager = new ClipboardHistoryManager(this);
     private final EmojiKitchenController mEmojiKitchen = new EmojiKitchenController(this);
+    private final GifSender mGifSender = new GifSender(this);
 
     public static final class UIHandler extends LeakGuardHandlerWrapper<LatinIME> {
         private static final int MSG_UPDATE_SHIFT_STATE = 0;
@@ -618,6 +620,7 @@ public class LatinIME extends InputMethodService implements
     public void onDestroy() {
         mClipboardHistoryManager.onDestroy();
         mEmojiKitchen.destroy();
+        mGifSender.destroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
         mReceiver.unregisterAll(this);
@@ -701,6 +704,7 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onStartInput(final EditorInfo editorInfo, final boolean restarting) {
         mHandler.onStartInput(editorInfo, restarting);
+        mGifSender.onStartInput();
     }
 
     @Override
@@ -1562,6 +1566,10 @@ public class LatinIME extends InputMethodService implements
         Log.d(EmojiSearchActivityKt.TAG, "before activity launch");
         startActivity(new Intent().setClass(this, EmojiSearchActivity.class)
                           .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+    }
+
+    public void launchGifSearch() {
+        mGifSender.openSearch();
     }
 
     public boolean isEmojiSearch() {
