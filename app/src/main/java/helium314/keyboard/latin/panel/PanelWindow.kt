@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.latin.panel
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -22,7 +23,13 @@ import androidx.core.view.WindowInsetsCompat
  * With [fill] the panel is as high as possible, else as high as its content.
  */
 class PanelSheet(activity: ComponentActivity, ui: PanelUi, fill: Boolean = false, onOutside: () -> Unit) {
-    val root = FrameLayout(activity)
+    val root: FrameLayout = object : FrameLayout(activity) {
+        override fun onConfigurationChanged(newConfig: Configuration?) {
+            super.onConfigurationChanged(newConfig)
+            // the screen may have become low, or not anymore, without any change of the insets
+            ViewCompat.requestApplyInsets(this)
+        }
+    }
     val panel: LinearLayout = ui.column()
 
     init {
