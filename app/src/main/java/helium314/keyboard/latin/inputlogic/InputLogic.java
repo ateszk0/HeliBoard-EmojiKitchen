@@ -266,6 +266,11 @@ public final class InputLogic {
         mSpaceState = SpaceState.NONE;
     }
 
+    public void moveCursorBack(final int characters) {
+        final int position = mConnection.getExpectedSelectionStart() - characters;
+        if (characters > 0 && position >= 0) mConnection.setSelection(position, position);
+    }
+
     public InputTransaction onTextInput(SettingsValues settingsValues, Event event, CapsMode keyboardCapsMode, LatinIME.UIHandler handler) {
         String rawText = event.getTextToCommit().toString();
         InputTransaction inputTransaction = new InputTransaction(settingsValues, event,
@@ -893,6 +898,12 @@ public final class InputLogic {
                 break;
             case KeyCode.AI_WRITER:
                 mLatinIME.launchAiWriter();
+                break;
+            case KeyCode.ACCENTS:
+                mLatinIME.restoreAccents();
+                break;
+            case KeyCode.DICTATION:
+                mLatinIME.launchDictation();
                 break;
             case KeyCode.SEND_INTENT_ONE, KeyCode.SEND_INTENT_TWO, KeyCode.SEND_INTENT_THREE:
                 IntentUtils.handleSendIntentKey(mLatinIME, event.getKeyCode());

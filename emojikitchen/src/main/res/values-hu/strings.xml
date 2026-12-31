@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Emoji Kitchen segéd</string>
-    <string name="explanation">Ez az app tölt le a HeliBoard Kitchen számára, mert magának a billentyűzetnek nincs internetengedélye: a matricákhoz az Emoji Kitchen képeket a Google-től (www.gstatic.com), a GIF-eket a KLIPY-től (klipy.com), és csak ha kéred, az írássegéd nyelvi modelljét a Hugging Face-ről (huggingface.co). Ez az app csak a matrica két emojiját és a GIF-keresőbe beírt szavakat kapja meg, a többi beírt szöveget soha.</string>
+    <string name="explanation">Ez az app tölt le a HeliBoard Kitchen számára, mert magának a billentyűzetnek nincs internetengedélye: a matricákhoz az Emoji Kitchen képeket a Google-től (www.gstatic.com), a GIF-eket a KLIPY-től (klipy.com), és csak ha kéred, az írássegéd és a diktálás modelljét a Hugging Face-ről (huggingface.co). Ez az app csak a matrica két emojiját és a GIF-keresőbe beírt szavakat kapja meg, a többi beírt szöveget soha.</string>
     <string name="keyboard_ok">A HeliBoard Kitchen telepítve van, és tudja használni ezt az appot.</string>
     <string name="keyboard_missing">A HeliBoard Kitchen nincs telepítve.</string>
     <string name="keyboard_wrong_signature">A telepített HeliBoard Kitchen más kulccsal van aláírva, ezért nem tudja használni ezt az appot. Mindkét APK-t ugyanabból a fordításból telepítsd.</string>
@@ -40,5 +40,11 @@
     <string name="model_broken">A letöltött fájl megsérült, próbáld újra.</string>
     <string name="model_no_keyboard">Ugyanabból a buildből származó, legfrissebb HeliBoard Kitchen kell hozzá.</string>
     <string name="model_no_space">Nincs elég szabad hely, %1$s szükséges.</string>
-    <string name="model_metered">Ez a kapcsolat forgalmi díjas. Így is letöltöd a 2,7 GB-ot?</string>
+    <string name="model_metered">Ez a kapcsolat forgalmi díjas. Így is letöltöd (%1$s)?</string>
+    <string name="model_busy">A másik modell töltődik le, várd meg, amíg végez.</string>
+    <string name="model_channel">Modellek letöltése</string>
+    <string name="speech_title">Offline diktálás: modell</string>
+    <string name="speech_explanation">A billentyűzet diktálása a telefonodon fut egy magyarra tanított Whisper modellel (MIT licenc). A modell 82 MB, és csak egyszer kell letölteni, a huggingface.co-ról. Amit mondasz, sehova nem kerül elküldésre.</string>
+    <string name="speech_start">Letöltés (82 MB)</string>
+    <string name="speech_done">A modell a billentyűzetben van, a diktálás használatra kész.</string>
 </resources>

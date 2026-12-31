@@ -23,7 +23,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import helium314.keyboard.emojikitchen.helper.ModelDownloadService.Stage
 
-/** Starts and shows the download of the model of the keyboard's writing assistant. */
+/** Starts and shows the download of a model of the keyboard, see [DownloadModel]. */
 class ModelDownloadActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val refresh = object : Runnable {
@@ -33,6 +33,9 @@ class ModelDownloadActivity : Activity() {
         }
     }
 
+    private var model = DownloadModel.WRITING
+    private lateinit var title: TextView
+    private lateinit var explanation: TextView
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
     private lateinit var button: Button
@@ -50,8 +53,8 @@ class ModelDownloadActivity : Activity() {
             setPadding(0, 0, 0, padding)
         }.also { content.addView(it, MATCH_PARENT, WRAP_CONTENT) }
 
-        text(getString(R.string.model_title), 22f)
-        text(getString(R.string.model_explanation), 16f)
+        title = text("", 22f)
+        explanation = text("", 16f)
         status = text("", 16f).apply { id = R.id.model_status }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
         content.addView(progress, MATCH_PARENT, WRAP_CONTENT)
@@ -65,13 +68,32 @@ class ModelDownloadActivity : Activity() {
             fitsSystemWindows = true
             addView(content)
         })
+        choose(intent)
     }
+
+    // singleTop, so another model may be asked for while this is open
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        choose(intent)
+        show()
+    }
+
+    private fun choose(intent: Intent) {
+        model = DownloadModel.of(intent.getStringExtra(DownloadModel.EXTRA))
+        title.setText(model.title)
+        explanation.setText(model.explanation)
+    }
+
+    /** the state of the download of this model */
+    private fun state() = ModelDownloadService.state.takeIf { it.model == model }
+        ?: ModelDownloadService.State(Stage.IDLE, model = model)
 
     override fun onResume() {
         super.onResume()
         // an earlier result may be outdated, e.g. because the model was deleted
-        if (ModelDownloadService.state.stage == Stage.DONE && keyboardState()?.second != true)
-            ModelDownloadService.state = ModelDownloadService.State(Stage.IDLE)
+        if (state().stage == Stage.DONE && keyboardState()?.second != true)
+            ModelDownloadService.state = ModelDownloadService.State(Stage.IDLE, model = model)
         refresh.run()
     }
 
@@ -80,41 +102,47 @@ class ModelDownloadActivity : Activity() {
         super.onPause()
     }
 
-    private fun running() = ModelDownloadService.state.stage.let { it == Stage.DOWNLOADING || it == Stage.CHECKING }
+    private fun running() = state().stage.let { it == Stage.DOWNLOADING || it == Stage.CHECKING }
+
+    private fun otherRunning() = ModelDownloadService.state.let {
+        it.model != model && (it.stage == Stage.DOWNLOADING || it.stage == Stage.CHECKING)
+    }
 
     /** size of the unfinished download and whether the model is there, or null if the keyboard can't tell */
     private fun keyboardState(): Pair<Long, Boolean>? = runCatching {
         if (packageManager.checkSignatures(packageName, "helium314.keyboard.emojikitchen")
             != PackageManager.SIGNATURE_MATCH) return null
-        contentResolver.query(android.net.Uri.parse("content://${ModelDownloadService.AUTHORITY}/state"),
-            null, null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) to (it.getInt(1) != 0) else null }
+        val uri = android.net.Uri.parse("content://${ModelDownloadService.AUTHORITY}/state${model.path}")
+        contentResolver.query(uri, null, null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) to (it.getInt(1) != 0) else null }
     }.getOrNull()
 
     private fun show() {
-        val state = ModelDownloadService.state
+        val state = state()
         val stored = if (running()) null else keyboardState()
         val installed = state.stage == Stage.DONE || stored?.second == true
         val bytes = when {
-            installed -> ModelDownloadService.size
+            installed -> model.size
             running() -> state.bytes
             else -> stored?.first ?: 0
         }
-        val percent = (bytes * 100 / ModelDownloadService.size).toInt().coerceIn(0, 100)
+        val percent = (bytes * 100 / model.size).toInt().coerceIn(0, 100)
         progress.progress = percent
         status.text = when {
-            installed -> getString(R.string.model_done)
+            installed -> getString(if (model == DownloadModel.SPEECH) R.string.speech_done else R.string.model_done)
             state.stage == Stage.CHECKING -> getString(R.string.model_checking)
             state.stage == Stage.DOWNLOADING -> getString(R.string.model_downloading, percent)
             stored == null -> getString(R.string.model_no_keyboard)
+            otherRunning() -> getString(R.string.model_busy)
             state.stage == Stage.FAILED -> getString(R.string.model_failed, state.error)
             bytes > 0 -> getString(R.string.model_stopped, percent)
             else -> ""
         }
-        button.isEnabled = stored != null || running() || installed
+        button.isEnabled = (stored != null && !otherRunning()) || running() || installed
         button.setText(when {
             installed -> R.string.model_close
             running() -> R.string.model_stop
             bytes > 0 -> R.string.model_resume
+            model == DownloadModel.SPEECH -> R.string.speech_start
             else -> R.string.model_start
         })
     }
@@ -130,7 +158,7 @@ class ModelDownloadActivity : Activity() {
             return finish()
         }
         // the model takes this much, leave some room
-        val needed = ModelDownloadService.size - stored.first + 200_000_000
+        val needed = model.size - stored.first + 200_000_000
         if (StatFs(filesDir.path).availableBytes < needed) {
             status.text = getString(R.string.model_no_space, Formatter.formatShortFileSize(this, needed))
             return
@@ -138,7 +166,7 @@ class ModelDownloadActivity : Activity() {
         val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         if (!connectivity.isActiveNetworkMetered) return start()
         AlertDialog.Builder(this)
-            .setMessage(R.string.model_metered)
+            .setMessage(getString(R.string.model_metered, Formatter.formatShortFileSize(this, model.size - stored.first)))
             .setPositiveButton(R.string.model_start) { _, _ -> start() }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -149,8 +177,8 @@ class ModelDownloadActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
-        val intent = Intent(this, ModelDownloadService::class.java)
-        ModelDownloadService.state = ModelDownloadService.State(Stage.DOWNLOADING)
+        val intent = Intent(this, ModelDownloadService::class.java).putExtra(DownloadModel.EXTRA, model.id)
+        ModelDownloadService.state = ModelDownloadService.State(Stage.DOWNLOADING, model = model)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
         else startService(intent)
         show()

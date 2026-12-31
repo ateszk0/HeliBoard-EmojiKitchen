@@ -42,15 +42,17 @@ object AiModel {
      * the expected file, in the latter case it gets deleted. Blocks for a while, as it reads the whole file.
      */
     @Synchronized
-    fun install(context: Context): Boolean {
-        val partial = partial(context)
-        if (!partial.isFile) return downloaded(context).isFile
+    fun install(context: Context): Boolean = install(partial(context), downloaded(context), expected)
+
+    /** [install] for any download which is stored as [partial] and becomes [target] */
+    internal fun install(partial: File, target: File, expected: Expected): Boolean {
+        if (!partial.isFile) return target.isFile
         if (partial.length() < expected.size) return false
         if (partial.length() > expected.size || partial.inputStream().use { sha256(it) } != expected.sha256) {
             partial.delete()
             return false
         }
-        return partial.renameTo(downloaded(context))
+        return partial.renameTo(target)
     }
 
     private fun sha256(stream: InputStream): String {

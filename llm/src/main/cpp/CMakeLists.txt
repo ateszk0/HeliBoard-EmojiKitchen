@@ -26,7 +26,7 @@ if(ANDROID)
     set(GGML_CPU_ALL_VARIANTS ON)
 endif()
 
-# a local copy of llama.cpp can be used instead of downloading it
+# local copies of llama.cpp and whisper.cpp can be used instead of downloading them
 if(DEFINED ENV{LLAMA_CPP_DIR})
     set(FETCHCONTENT_SOURCE_DIR_LLAMA "$ENV{LLAMA_CPP_DIR}")
 endif()
@@ -35,8 +35,24 @@ FetchContent_Declare(llama
     URL_HASH SHA256=cc03b91407159ab9c65d3154d3be61e2751c1f5383067ca134fa53dda995a991)
 FetchContent_MakeAvailable(llama)
 
-add_library(llm_jni SHARED llm_jni.cpp)
-target_link_libraries(llm_jni PRIVATE llama ggml)
+# speech recognition for dictation, it uses the ggml of llama.cpp above
+set(WHISPER_BUILD_TESTS OFF)
+set(WHISPER_BUILD_EXAMPLES OFF)
+set(WHISPER_BUILD_SERVER OFF)
+if(DEFINED ENV{WHISPER_CPP_DIR})
+    set(FETCHCONTENT_SOURCE_DIR_WHISPER "$ENV{WHISPER_CPP_DIR}")
+endif()
+FetchContent_Declare(whisper
+    URL https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v1.9.6.tar.gz
+    URL_HASH SHA256=7ab15dc88022d2425ad94dcffd8abbf1b6d7018089b4e48d6b40780738e0b445)
+FetchContent_GetProperties(whisper)
+if(NOT whisper_POPULATED)
+    FetchContent_Populate(whisper)
+    add_subdirectory(${whisper_SOURCE_DIR} ${whisper_BINARY_DIR} EXCLUDE_FROM_ALL)
+endif()
+
+add_library(llm_jni SHARED llm_jni.cpp whisper_jni.cpp)
+target_link_libraries(llm_jni PRIVATE whisper llama ggml)
 
 if(ANDROID)
     target_link_libraries(llm_jni PRIVATE log)

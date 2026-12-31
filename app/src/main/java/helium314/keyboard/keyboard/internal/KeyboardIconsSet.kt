@@ -146,6 +146,8 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.GIF -> R.drawable.ic_toolbar_gif
                     ToolbarKey.PHOTO_STICKER -> R.drawable.ic_toolbar_photo_sticker
                     ToolbarKey.AI_WRITER -> R.drawable.ic_toolbar_ai_writer
+                    ToolbarKey.ACCENTS -> R.drawable.ic_toolbar_accents
+                    ToolbarKey.DICTATION -> R.drawable.ic_toolbar_dictation
                     ToolbarKey.LEFT -> R.drawable.ic_dpad_left
                     ToolbarKey.RIGHT -> R.drawable.ic_dpad_right
                     ToolbarKey.UP -> R.drawable.ic_dpad_up
@@ -213,6 +215,8 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.GIF -> R.drawable.ic_toolbar_gif
                     ToolbarKey.PHOTO_STICKER -> R.drawable.ic_toolbar_photo_sticker
                     ToolbarKey.AI_WRITER -> R.drawable.ic_toolbar_ai_writer
+                    ToolbarKey.ACCENTS -> R.drawable.ic_toolbar_accents
+                    ToolbarKey.DICTATION -> R.drawable.ic_toolbar_dictation
                     ToolbarKey.LEFT -> R.drawable.ic_dpad_left
                     ToolbarKey.RIGHT -> R.drawable.ic_dpad_right
                     ToolbarKey.UP -> R.drawable.ic_dpad_up
@@ -280,6 +284,8 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.GIF -> R.drawable.ic_toolbar_gif
                     ToolbarKey.PHOTO_STICKER -> R.drawable.ic_toolbar_photo_sticker
                     ToolbarKey.AI_WRITER -> R.drawable.ic_toolbar_ai_writer
+                    ToolbarKey.ACCENTS -> R.drawable.ic_toolbar_accents
+                    ToolbarKey.DICTATION -> R.drawable.ic_toolbar_dictation
                     ToolbarKey.LEFT -> R.drawable.ic_dpad_left_rounded
                     ToolbarKey.RIGHT -> R.drawable.ic_dpad_right_rounded
                     ToolbarKey.UP -> R.drawable.ic_dpad_up_rounded

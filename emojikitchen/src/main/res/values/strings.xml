@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Emoji Kitchen helper</string>
-    <string name="explanation">Downloads for HeliBoard Kitchen, which has no internet permission itself: Emoji Kitchen images from Google (www.gstatic.com) for stickers, GIFs from KLIPY (klipy.com), and, only if you ask for it, the language model of the writing assistant from Hugging Face (huggingface.co). This app only receives the two emoji of a sticker and the words typed into the GIF search, never anything else you type.</string>
+    <string name="explanation">Downloads for HeliBoard Kitchen, which has no internet permission itself: Emoji Kitchen images from Google (www.gstatic.com) for stickers, GIFs from KLIPY (klipy.com), and, only if you ask for it, the models of the writing assistant and of dictation from Hugging Face (huggingface.co). This app only receives the two emoji of a sticker and the words typed into the GIF search, never anything else you type.</string>
     <string name="keyboard_ok">HeliBoard Kitchen is installed and can use this app.</string>
     <string name="keyboard_missing">HeliBoard Kitchen is not installed.</string>
     <string name="keyboard_wrong_signature">The installed HeliBoard Kitchen is signed with a different key, so it cannot use this app. Install both APKs from the same build.</string>
@@ -40,5 +40,11 @@
     <string name="model_broken">The downloaded file was damaged, try again.</string>
     <string name="model_no_keyboard">HeliBoard Kitchen of the same build has to be installed, in its newest version.</string>
     <string name="model_no_space">Not enough free space, %1$s are needed.</string>
-    <string name="model_metered">This connection is metered. Download 2.7 GB anyway?</string>
+    <string name="model_metered">This connection is metered. Download %1$s anyway?</string>
+    <string name="model_busy">The other model is downloading, wait for that first.</string>
+    <string name="model_channel">Model downloads</string>
+    <string name="speech_title">Offline dictation: model</string>
+    <string name="speech_explanation">Dictation in the keyboard works on your phone with a Whisper model trained for Hungarian (MIT license). It is 82 MB and only has to be downloaded once, from huggingface.co. What you say is sent nowhere.</string>
+    <string name="speech_start">Download (82 MB)</string>
+    <string name="speech_done">The model is in the keyboard, dictation is ready.</string>
 </resources>

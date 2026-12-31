@@ -374,17 +374,17 @@ class AiRewriteActivity : ComponentActivity() {
         const val EXTRA_TEXT_COLOR = "text_color"
         const val RESULT_REPLACE = 1
         const val RESULT_TEXT = "result"
-        private const val DOWNLOADER = "helium314.keyboard.emojikitchen.helper.ModelDownloadActivity"
+        const val DOWNLOADER = "helium314.keyboard.emojikitchen.helper.ModelDownloadActivity"
         /** version 1.4 of the helper, which can download the model */
         private const val MIN_HELPER_VERSION = 5
         private const val POLL_MS = 1000L
 
-        /** resource describing why the helper app can't download the model, or 0 */
+        /** resource describing why the helper app can't download a model, or 0 */
         @Suppress("DEPRECATION") // longVersionCode requires API 28
-        fun downloadProblem(context: Context): Int {
+        fun downloadProblem(context: Context, minVersion: Int = MIN_HELPER_VERSION): Int {
             if (!StickerSource.isHelperAvailable(context)) return R.string.emoji_kitchen_no_helper
             val version = context.packageManager.getPackageInfo(StickerSource.HELPER_PACKAGE, 0).versionCode
-            return if (version < MIN_HELPER_VERSION) R.string.emoji_kitchen_update_helper else 0
+            return if (version < minVersion) R.string.emoji_kitchen_update_helper else 0
         }
     }
 }

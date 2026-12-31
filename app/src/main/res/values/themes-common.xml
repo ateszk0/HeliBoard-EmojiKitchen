@@ -123,4 +123,7 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
+
+    <!-- of dictation, a small window at the bottom of the screen -->
+    <style name="DictationTheme" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
 </resources>

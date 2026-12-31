@@ -36,6 +36,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Downloading the model of the writing assistant, from a small server on this computer. */
@@ -76,15 +77,19 @@ class ModelDownloadTest {
             exchange.close()
         }
         server.start()
-        ModelDownloadService.address = address
-        ModelDownloadService.size = content.size.toLong()
+        for (model in DownloadModel.entries) {
+            model.url = address
+            model.size = content.size.toLong()
+        }
         ModelDownloadService.state = ModelDownloadService.State(Stage.IDLE)
     }
 
     @AfterTest fun tearDown() {
         server.stop(0)
-        ModelDownloadService.address = ModelDownload.URL
-        ModelDownloadService.size = ModelDownload.SIZE
+        DownloadModel.WRITING.url = ModelDownload.URL
+        DownloadModel.WRITING.size = ModelDownload.SIZE
+        DownloadModel.SPEECH.url = ModelDownload.SPEECH_URL
+        DownloadModel.SPEECH.size = ModelDownload.SPEECH_SIZE
     }
 
     private class Target(start: ByteArray = ByteArray(0)) {
@@ -165,9 +170,11 @@ class ModelDownloadTest {
         }
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
             modes.add(mode)
+            paths.add(uri.path!!)
             return ParcelFileDescriptor.open(part(), ParcelFileDescriptor.parseMode(mode))
         }
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+            argument = arg
             installed = part().readBytes()
             part().delete()
             return Bundle().apply { putBoolean("installed", true) }
@@ -179,7 +186,9 @@ class ModelDownloadTest {
 
         companion object {
             var installed: ByteArray? = null
+            var argument: String? = null
             val modes = mutableListOf<String>()
+            val paths = mutableListOf<String>()
         }
     }
 
@@ -200,13 +209,16 @@ class ModelDownloadTest {
         })
         FakeKeyboard.installed = null
         FakeKeyboard.modes.clear()
+        FakeKeyboard.paths.clear()
+        FakeKeyboard.argument = null
         File(context.filesDir, "keyboard.part").delete()
         Robolectric.buildContentProvider(FakeKeyboard::class.java).create(info)
     }
 
-    private fun runService(): Stage {
+    private fun runService(model: String? = null): Stage {
         val service = Robolectric.buildService(ModelDownloadService::class.java,
-            Intent(RuntimeEnvironment.getApplication(), ModelDownloadService::class.java)).create()
+            Intent(RuntimeEnvironment.getApplication(), ModelDownloadService::class.java)
+                .apply { if (model != null) putExtra(DownloadModel.EXTRA, model) }).create()
         service.startCommand(0, 1)
         repeat(1000) {
             shadowOf(Looper.getMainLooper()).idle()
@@ -222,6 +234,17 @@ class ModelDownloadTest {
         assertEquals(Stage.DONE, runService())
         assertContentEquals(content, FakeKeyboard.installed)
         assertEquals(listOf("wt"), FakeKeyboard.modes)
+        assertEquals(listOf("/part"), FakeKeyboard.paths)
+        assertNull(FakeKeyboard.argument)
+    }
+
+    @Test fun theSpeechModelGoesToItsOwnPlace() {
+        installKeyboard()
+        assertEquals(Stage.DONE, runService("speech"))
+        assertEquals(DownloadModel.SPEECH, ModelDownloadService.state.model)
+        assertContentEquals(content, FakeKeyboard.installed)
+        assertEquals(listOf("/part/speech"), FakeKeyboard.paths)
+        assertEquals("speech", FakeKeyboard.argument)
     }
 
     @Test fun theServiceTriesAgainAfterABrokenConnection() {

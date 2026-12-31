@@ -51,6 +51,24 @@ not leave it.
   itself stays small. The engine is [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT), built from the pinned
   release named in `llm/src/main/cpp/CMakeLists.txt`.
 
+## Accent key
+
+Puts the missing accents on Hungarian text: `udv, a hetfoi megbeszeles` becomes `üdv, a hétfői megbeszélés`. It works
+on the selected text, or else on the text around the cursor, and pressing it again takes the accents away. Only a, e,
+i, o and u without accent are changed; addresses, tags, short words in capitals and `ok` at the end of a sentence stay. A small network in the
+keyboard does it, trained on Wikipedia, web texts and subtitles, see `tools/accent-model`. It is right for most words,
+check the result before sending.
+
+## Offline dictation
+
+The dictation key opens a small window which records until a pause and writes down what was said, in Hungarian. The
+recording stays on the phone, and nothing is inserted into password fields.
+
+- The model is [whisper base fine-tuned for Hungarian](https://huggingface.co/sarpba/whisper-base-hungarian-soup)
+  (MIT, 82 MB), run by [whisper.cpp](https://github.com/ggml-org/whisper.cpp). The helper app downloads it once.
+- It needs the permission to record audio, asked for at the first use, and Android 6 on a 64 bit ARM processor.
+- Clear speech is mostly right, names and numbers less so. Its author measured 17 % word errors on Common Voice.
+
 ## Two apps
 
 | app | application id | internet |
@@ -68,10 +86,10 @@ signed with the same key.
 For the GIF search, the keyboard calls the provider with `gifs`, the words and a page number, and gets the pictures
 from `content://…/gif?url=…`. The helper only contacts `klipy.com` servers, and the API key stays in it.
 
-For the model of the writing assistant, the helper contacts `huggingface.co` and the file servers it redirects to.
+For the models of the writing assistant and of dictation, the helper contacts `huggingface.co` and the file servers it redirects to.
 
 The tab needs version 1.2 or later of the helper app, the GIF search version 1.3 or later, the model download
-version 1.4 or later.
+version 1.4 or later (1.5 for dictation).
 
 The keyboard's application id differs from upstream HeliBoard, so both can be installed. Use
 _Settings → Advanced → Backup and restore_ to move settings over.
@@ -93,8 +111,8 @@ keyPassword=…
 
 Both APKs must be signed with the same key, and updates need the same key as the installed version.
 
-Building the keyboard needs CMake (installed by the Android Gradle plugin) and downloads the llama.cpp sources. Set
-`LLAMA_CPP_DIR` to use an unpacked copy instead.
+Building the keyboard needs CMake (installed by the Android Gradle plugin) and downloads the llama.cpp and
+whisper.cpp sources. Set `LLAMA_CPP_DIR` and `WHISPER_CPP_DIR` to use unpacked copies instead.
 
 ## Automated builds and updates
 

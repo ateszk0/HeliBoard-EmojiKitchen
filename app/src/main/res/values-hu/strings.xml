@@ -609,6 +609,26 @@
     <string name="smart_clipboard_summary">A kimásolt szöveg kódját, telefonszámát, linkjét és címét külön is felajánlja, a kimásolt képet pedig matricaként</string>
     <!-- stickers made from a photo -->
     <string name="ai_writer">AI-írássegéd</string>
+    <string name="accents">Ékezetesítő</string>
+    <string name="accents_password">A jelszavakat nem bántjuk</string>
+    <string name="accents_nothing">Nincs hova ékezetet tenni</string>
+    <string name="accents_failed">Nem sikerült az ékezetesítés</string>
+    <string name="accents_changed">Közben megváltozott a szöveg</string>
+    <string name="dictation">Offline diktálás</string>
+    <string name="dictation_password">Jelszót nem lehet diktálni</string>
+    <string name="dictation_copied">Eltűnt a szövegmező, amit mondtál, a vágólapon van</string>
+    <string name="dictation_listening">Beszélj…</string>
+    <string name="dictation_transcribing">Leírás…</string>
+    <string name="dictation_done">Kész</string>
+    <string name="dictation_again">Újra</string>
+    <string name="dictation_nothing">Nem hallottam semmit</string>
+    <string name="dictation_failed">Nem sikerült</string>
+    <string name="dictation_privacy">A felvétel a telefonon marad</string>
+    <string name="dictation_no_permission">A diktáláshoz hangfelvételi engedély kell</string>
+    <string name="dictation_open_settings">Alkalmazás beállításai</string>
+    <string name="dictation_no_model">A diktáláshoz egy 82 MB-os beszédmodell kell. Egyszer töltődik le, utána internet nélkül működik.</string>
+    <string name="dictation_download">Letöltés</string>
+    <string name="dictation_downloading">A modell letöltése… %d%%</string>
     <string name="ai_privacy">A telefonodon fut, a szöveg nem hagyja el a készüléket.</string>
     <string name="ai_fix">Javítás</string>
     <string name="ai_formal">Hivatalos</string>

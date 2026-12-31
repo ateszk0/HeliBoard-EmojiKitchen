@@ -7,8 +7,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Downloads the language model of the keyboard's writing assistant, continuing where an earlier attempt
- * stopped. The keyboard checks the hash of the result, so it only uses exactly this file.
+ * Downloads the models of the keyboard (writing assistant and dictation), continuing where an earlier attempt
+ * stopped. The keyboard checks the hash of the result, so it only uses exactly these files.
  */
 object ModelDownload {
     /** Qwen3.5 4B (Apache 2.0 license) as packaged by Unsloth, at a fixed revision */
@@ -16,6 +16,11 @@ object ModelDownload {
             "e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf"
     /** must match AiModel.SIZE of the keyboard */
     const val SIZE = 2_740_937_888L
+    /** whisper base fine-tuned for Hungarian (MIT license), at a fixed revision */
+    const val SPEECH_URL = "https://huggingface.co/sarpba/whisper-base-hungarian-soup-GGML/resolve/" +
+            "fa96ceba32cfbe38555c5c720ddcd40d31150ac3/ggml-whisper-base-hungarian-soup-q8_0.bin"
+    /** must match SpeechModel.SIZE of the keyboard */
+    const val SPEECH_SIZE = 81_768_585L
 
     private const val MAX_REDIRECTS = 5
     private const val TIMEOUT_MS = 30_000

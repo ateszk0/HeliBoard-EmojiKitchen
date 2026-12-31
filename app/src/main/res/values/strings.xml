@@ -1380,6 +1380,28 @@ New dictionary:
     <string name="smart_clipboard_summary">Offers codes, phone numbers, links and addresses of a copied text on their own, and a copied picture as sticker</string>
     <!-- stickers made from a photo -->
     <string name="ai_writer">AI writing assistant</string>
+    <!-- Name of the key which puts missing accents on Hungarian text -->
+    <string name="accents">Restore Hungarian accents</string>
+    <string name="accents_password">Passwords are left as they are</string>
+    <string name="accents_nothing">No accents to add</string>
+    <string name="accents_failed">Could not add the accents</string>
+    <string name="accents_changed">The text has changed in the meantime</string>
+    <!-- Name of the key and the window of dictation with a model on the phone -->
+    <string name="dictation">Offline dictation</string>
+    <string name="dictation_password">Passwords can\'t be dictated</string>
+    <string name="dictation_copied">The text field is gone, what you said is in the clipboard</string>
+    <string name="dictation_listening">Speak Hungarian…</string>
+    <string name="dictation_transcribing">Writing it down…</string>
+    <string name="dictation_done">Done</string>
+    <string name="dictation_again">Try again</string>
+    <string name="dictation_nothing">Nothing was heard</string>
+    <string name="dictation_failed">That did not work</string>
+    <string name="dictation_privacy">The recording stays on the phone</string>
+    <string name="dictation_no_permission">Dictation needs the permission to record audio</string>
+    <string name="dictation_open_settings">Open app settings</string>
+    <string name="dictation_no_model">Dictation needs a speech model of 82 MB. It is downloaded once, then works without internet.</string>
+    <string name="dictation_download">Download</string>
+    <string name="dictation_downloading">Downloading the model… %d%%</string>
     <string name="ai_privacy">Runs on your phone, the text does not leave this device.</string>
     <string name="ai_fix">Fix mistakes</string>
     <string name="ai_formal">Formal</string>

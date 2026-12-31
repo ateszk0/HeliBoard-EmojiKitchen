@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Runs a language model on the phone for the writing assistant, using llama.cpp.
+// Runs models on the phone: a language model for the writing assistant (llama.cpp) and speech recognition for
+// dictation (whisper.cpp).
 
 plugins {
     id("com.android.library")
@@ -32,6 +33,11 @@ android {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
         }
+    }
+
+    packaging {
+        // whisper.cpp also has a library for another kind of speech model, which is not used
+        jniLibs.excludes += "**/libparakeet.so"
     }
 
     compileOptions {

@@ -13,6 +13,9 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_USER_DICTIONARY" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- for offline dictation, asked for when it is first used -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- the writing assistant needs Android 6, which it checks before loading this library -->
     <uses-sdk tools:overrideLibrary="helium314.keyboard.llm" />
@@ -108,7 +111,13 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             android:theme="@style/GifSearchTheme" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"/>
 
-        <!-- Exported for the helper app, which downloads the model. Every request checks that the caller is
+        <!-- records and transcribes, in the process of the models -->
+        <activity android:name="helium314.keyboard.latin.dictation.DictationActivity" android:exported="false"
+            android:process=":ai"
+            android:theme="@style/DictationTheme" android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"/>
+
+        <!-- Exported for the helper app, which downloads the models. Every request checks that the caller is
              signed with the same key. -->
         <provider android:name="helium314.keyboard.latin.ai.ModelProvider"
             android:authorities="${applicationId}.model"

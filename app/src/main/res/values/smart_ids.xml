@@ -31,4 +31,11 @@
     <item name="ai_stop" type="id" />
     <item name="ai_copy" type="id" />
     <item name="ai_replace" type="id" />
+    <item name="dictation_message" type="id"/>
+    <item name="dictation_level" type="id"/>
+    <item name="dictation_download" type="id"/>
+    <item name="dictation_permission" type="id"/>
+    <item name="dictation_done" type="id"/>
+    <item name="dictation_cancel" type="id"/>
+    <item name="dictation_privacy" type="id"/>
 </resources>

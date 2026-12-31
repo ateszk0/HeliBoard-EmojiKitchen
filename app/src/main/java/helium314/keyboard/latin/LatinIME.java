@@ -52,7 +52,9 @@ import helium314.keyboard.latin.common.InputPointers;
 import helium314.keyboard.latin.define.DebugFlags;
 import helium314.keyboard.latin.emojikitchen.EmojiKitchenController;
 import helium314.keyboard.latin.gif.GifSender;
+import helium314.keyboard.latin.accents.AccentRestorer;
 import helium314.keyboard.latin.ai.AiWriter;
+import helium314.keyboard.latin.dictation.Dictation;
 import helium314.keyboard.latin.photosticker.PhotoStickerSender;
 import helium314.keyboard.latin.smart.SmartChips;
 import helium314.keyboard.latin.dictionary.history.UserHistoryDictUtils;
@@ -146,7 +148,10 @@ public class LatinIME extends InputMethodService implements
     private final EmojiKitchenController mEmojiKitchen = new EmojiKitchenController(this);
     private final GifSender mGifSender = new GifSender(this);
     private final PhotoStickerSender mPhotoStickerSender = new PhotoStickerSender(this);
-    private final AiWriter mAiWriter = new AiWriter(this);
+    private final FieldReturn mFieldReturn = new FieldReturn(this);
+    private final AiWriter mAiWriter = new AiWriter(this, mFieldReturn);
+    private final Dictation mDictation = new Dictation(this, mFieldReturn);
+    private final AccentRestorer mAccentRestorer = new AccentRestorer(this);
     private final SmartChips mSmartChips = new SmartChips(this);
 
     public static final class UIHandler extends LeakGuardHandlerWrapper<LatinIME> {
@@ -630,7 +635,8 @@ public class LatinIME extends InputMethodService implements
         mSmartChips.reset();
         mGifSender.destroy();
         mPhotoStickerSender.destroy();
-        mAiWriter.destroy();
+        mFieldReturn.cancel();
+        mAccentRestorer.destroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
         mReceiver.unregisterAll(this);
@@ -717,7 +723,7 @@ public class LatinIME extends InputMethodService implements
         mHandler.onStartInput(editorInfo, restarting);
         mGifSender.onStartInput();
         mPhotoStickerSender.onStartInput();
-        mAiWriter.onStartInput();
+        mFieldReturn.onStartInput();
     }
 
     @Override
@@ -1603,9 +1609,21 @@ public class LatinIME extends InputMethodService implements
         mAiWriter.open();
     }
 
+    public void launchDictation() {
+        mDictation.open();
+    }
+
+    public void restoreAccents() {
+        mAccentRestorer.run();
+    }
+
     /** replaces {@code before} characters before and {@code after} characters after the cursor */
     public void replaceTextAroundCursor(final int before, final int after, final String text) {
         mInputLogic.replaceTextAroundCursor(before, after, text);
+    }
+
+    public void moveCursorBack(final int characters) {
+        mInputLogic.moveCursorBack(characters);
     }
 
     public void launchPhotoSticker() {
