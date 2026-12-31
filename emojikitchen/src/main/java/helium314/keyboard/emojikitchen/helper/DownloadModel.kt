@@ -18,6 +18,10 @@ enum class DownloadModel(
         R.string.qwen9b_explanation),
     NEMOTRON("nemotron", ModelDownload.NEMOTRON_URL, ModelDownload.NEMOTRON_SIZE, R.string.nemotron_title,
         R.string.nemotron_explanation),
+    QWEN_4B_OPEN("qwen4bopen", ModelDownload.QWEN_4B_OPEN_URL, ModelDownload.QWEN_4B_OPEN_SIZE,
+        R.string.qwen4bopen_title, R.string.qwen4bopen_explanation),
+    QWEN_9B_OPEN("qwen9bopen", ModelDownload.QWEN_9B_OPEN_URL, ModelDownload.QWEN_9B_OPEN_SIZE,
+        R.string.qwen9bopen_title, R.string.qwen9bopen_explanation),
     SPEECH("speech", ModelDownload.SPEECH_URL, ModelDownload.SPEECH_SIZE, R.string.speech_title,
         R.string.speech_explanation);
 
@@ -32,7 +36,7 @@ enum class DownloadModel(
      */
     fun read(answer: Cursor?): Pair<Long, Boolean>? = answer?.use {
         // older keyboards answer for their only writing model whatever is asked for
-        if (!it.moveToFirst() || (this == QWEN_9B || this == NEMOTRON) && it.getColumnIndex("model") < 0) null
+        if (!it.moveToFirst() || this != WRITING && this != SPEECH && it.getColumnIndex("model") < 0) null
         else it.getLong(0) to (it.getInt(1) != 0)
     }
 

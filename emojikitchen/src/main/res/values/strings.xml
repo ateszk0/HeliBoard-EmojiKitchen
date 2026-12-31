@@ -33,6 +33,10 @@
     <string name="qwen9b_explanation">Qwen3.5 9B (Apache 2.0 license) translates better than the 4B, but is slower. It is for phones with 12 GB of memory, is 5.7 GB and only has to be downloaded once, from huggingface.co. Nothing you type is sent anywhere.</string>
     <string name="nemotron_title">AI writing assistant: Nemotron 3.5 E4B</string>
     <string name="nemotron_explanation">NVIDIA Nemotron 3.5 Bolt E4B (OpenMDW 1.1 license) is newer and a bit faster than the Qwen models, but makes more mistakes in Hungarian, above all with \"Formal\". It is for phones with 12 GB of memory, is 5.2 GB and only has to be downloaded once, from huggingface.co. Nothing you type is sent anywhere.</string>
+    <string name="qwen4bopen_title">AI writing assistant: Qwen3.5 4B uncensored</string>
+    <string name="qwen4bopen_explanation">Qwen3.5 4B with its refusals removed (Heretic, Apache 2.0 license). It does what you ask without objecting, so it can also write things which are offensive or wrong: check it before you send it. It is 2.7 GB and only has to be downloaded once, from huggingface.co. Nothing you type is sent anywhere.</string>
+    <string name="qwen9bopen_title">AI writing assistant: Qwen3.5 9B uncensored</string>
+    <string name="qwen9bopen_explanation">Qwen3.5 9B with its refusals removed (Heretic, Apache 2.0 license). It translates better than the uncensored 4B, but is slower. It can also write things which are offensive or wrong: check it before you send it. It is for phones with 12 GB of memory, is 5.5 GB and only has to be downloaded once, from huggingface.co. Nothing you type is sent anywhere.</string>
     <string name="model_start">Download (%s)</string>
     <string name="model_resume">Continue the download</string>
     <string name="model_stop">Stop</string>

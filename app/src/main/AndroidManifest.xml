@@ -109,6 +109,7 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
         <activity android:name="helium314.keyboard.latin.ai.AiRewriteActivity" android:exported="false"
             android:process=":ai"
             android:theme="@style/PanelTheme" android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"/>
 
         <!-- records and transcribes, in the process of the models -->

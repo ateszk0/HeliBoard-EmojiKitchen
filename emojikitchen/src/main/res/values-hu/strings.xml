@@ -33,6 +33,10 @@
     <string name="qwen9b_explanation">A Qwen3.5 9B (Apache 2.0 licenc) jobban fordít, mint a 4B, de lassabb. 12 GB memóriájú telefonra való, 5,7 GB, és csak egyszer kell letölteni, a huggingface.co-ról. Amit beírsz, sehova nem kerül elküldésre.</string>
     <string name="nemotron_title">AI-írássegéd: Nemotron 3.5 E4B</string>
     <string name="nemotron_explanation">Az NVIDIA Nemotron 3.5 Bolt E4B (OpenMDW 1.1 licenc) újabb és kicsit gyorsabb, mint a Qwen modellek, de magyarul többet hibázik, főleg a „Hivatalos” átírásnál. 12 GB memóriájú telefonra való, 5,2 GB, és csak egyszer kell letölteni, a huggingface.co-ról. Amit beírsz, sehova nem kerül elküldésre.</string>
+    <string name="qwen4bopen_title">AI-írássegéd: Qwen3.5 4B cenzúrázatlan</string>
+    <string name="qwen4bopen_explanation">Qwen3.5 4B az elutasítások nélkül (Heretic, Apache 2.0 licenc). Ellenkezés nélkül megcsinálja, amit kérsz, ezért sértőt vagy valótlant is írhat: olvasd át, mielőtt elküldöd. 2,7 GB, és csak egyszer kell letölteni, a huggingface.co-ról. Amit beírsz, sehova nem kerül elküldésre.</string>
+    <string name="qwen9bopen_title">AI-írássegéd: Qwen3.5 9B cenzúrázatlan</string>
+    <string name="qwen9bopen_explanation">Qwen3.5 9B az elutasítások nélkül (Heretic, Apache 2.0 licenc). Jobban fordít, mint a cenzúrázatlan 4B, de lassabb. Sértőt vagy valótlant is írhat: olvasd át, mielőtt elküldöd. 12 GB memóriájú telefonra való, 5,5 GB, és csak egyszer kell letölteni, a huggingface.co-ról. Amit beírsz, sehova nem kerül elküldésre.</string>
     <string name="model_start">Letöltés (%s)</string>
     <string name="model_resume">Letöltés folytatása</string>
     <string name="model_stop">Leállítás</string>

@@ -639,6 +639,10 @@
     <string name="ai_to_english">Angolra</string>
     <string name="ai_to_hungarian">Magyarra</string>
     <string name="ai_replace">Csere a szövegben</string>
+    <string name="ai_insert">Beszúrás</string>
+    <string name="ai_own_hint">Saját utasítás…</string>
+    <string name="ai_own_send">Utasítás elküldése</string>
+    <string name="ai_own_forgotten">Törölve</string>
     <string name="ai_stop">Leállítás</string>
     <string name="ai_loading">Modell betöltése…</string>
     <string name="ai_generating">Írás…</string>
@@ -646,7 +650,7 @@
     <string name="ai_differs">Figyelem: a számok vagy a napok eltérnek az eredetitől!</string>
     <string name="ai_cut_off">A válasz nem teljes.</string>
     <string name="ai_failed">A modell nem tudott futni. Zárj be más alkalmazásokat, és próbáld újra.</string>
-    <string name="ai_no_text">Írj vagy jelölj ki szöveget, majd nyisd meg újra.</string>
+    <string name="ai_no_text">Írd le lent, mit szeretnél. Meglévő szöveg átalakításához előbb írd be vagy jelöld ki, és úgy nyisd meg.</string>
     <string name="ai_too_long">Ez túl hosszú. Jelölj ki legfeljebb %d karaktert.</string>
     <string name="ai_too_long_for_model">Ez túl hosszú a modellnek, jelölj ki rövidebb részt.</string>
     <string name="ai_no_model">A segédnek egy nyelvi modellre van szüksége a telefonon. Egyszer kell letölteni, Wi-Fi ajánlott. Újabb, legalább 6 GB memóriájú telefon kell hozzá.</string>
@@ -685,6 +689,8 @@
     <string name="ai_model_qwen_4b">Ajánlott, jó egyensúly.</string>
     <string name="ai_model_qwen_9b">Jobban fordít, de lassabb.</string>
     <string name="ai_model_nemotron">Újabb, de magyarul gyengébb.</string>
+    <string name="ai_model_qwen_4b_open">Cenzúrázatlan: nem utasítja el a kéréseket. Ellenőrizd, mit ír.</string>
+    <string name="ai_model_qwen_9b_open">Cenzúrázatlan, jobban fordít, de lassabb.</string>
     <string name="ai_not_supported">Ezen a telefonon nem fut az írássegéd, Android 6 és 64 bites processzor kell hozzá.</string>
     <string name="ai_password">Jelszómezőben nem használható</string>
     <string name="ai_replace_failed">A szöveg közben megváltozott, az eredmény a vágólapra került</string>

@@ -37,7 +37,13 @@ object AiModel {
             "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8", "qwen9b.gguf", "qwen9b.part"),
         /** by NVIDIA, OpenMDW 1.1 license */
         NEMOTRON("nemotron", "Nemotron 3.5 E4B", R.string.ai_model_nemotron, 5_162_292_576L,
-            "5f0f982d11bc1408783d13e4440b06e6c1e989024ac26f9a2999cb4c496bedcc", "nemotron.gguf", "nemotron.part");
+            "5f0f982d11bc1408783d13e4440b06e6c1e989024ac26f9a2999cb4c496bedcc", "nemotron.gguf", "nemotron.part"),
+        /** [QWEN_4B] with its refusals removed by the tool Heretic, Apache 2.0 license */
+        QWEN_4B_OPEN("qwen4bopen", "Qwen3.5 4B uncensored", R.string.ai_model_qwen_4b_open, 2_707_515_008L,
+            "a50ab7af6dabdb6b59b342c4aa89aaad4dc1b4d82bfc67286bb276a5c84f1018", "qwen4bopen.gguf", "qwen4bopen.part"),
+        /** [QWEN_9B] with its refusals removed by the tool Heretic, Apache 2.0 license */
+        QWEN_9B_OPEN("qwen9bopen", "Qwen3.5 9B uncensored", R.string.ai_model_qwen_9b_open, 5_527_953_952L,
+            "8d463c63e2c8759ad263cba59f1fa7a0be9a7cacb59b0fd0a787b7daa31597ad", "qwen9bopen.gguf", "qwen9bopen.part");
 
         /** what a download has to be, only changed by tests */
         internal var expected = Expected(size, sha256)

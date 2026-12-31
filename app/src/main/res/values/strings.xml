@@ -1412,6 +1412,10 @@ New dictionary:
     <string name="ai_to_english">To English</string>
     <string name="ai_to_hungarian">To Hungarian</string>
     <string name="ai_replace">Replace my text</string>
+    <string name="ai_insert">Insert</string>
+    <string name="ai_own_hint">Your own instruction…</string>
+    <string name="ai_own_send">Send the instruction</string>
+    <string name="ai_own_forgotten">Removed</string>
     <string name="ai_stop">Stop</string>
     <string name="ai_loading">Loading the model…</string>
     <string name="ai_generating">Writing…</string>
@@ -1419,7 +1423,7 @@ New dictionary:
     <string name="ai_differs">Warning: numbers or days differ from your text!</string>
     <string name="ai_cut_off">The answer is not complete.</string>
     <string name="ai_failed">The model could not run. Close other apps and try again.</string>
-    <string name="ai_no_text">Write or select some text, then open this again.</string>
+    <string name="ai_no_text">Write below what you need. To rework a text, write or select it first, then open this again.</string>
     <string name="ai_too_long">This is too long. Select a part of at most %d characters.</string>
     <string name="ai_too_long_for_model">This is too long for the model, select a shorter part.</string>
     <string name="ai_no_model">The assistant needs a language model on your phone. Download one once, Wi-Fi recommended. It needs a recent phone with at least 6 GB of memory.</string>
@@ -1458,6 +1462,8 @@ New dictionary:
     <string name="ai_model_qwen_4b">Recommended, well balanced.</string>
     <string name="ai_model_qwen_9b">Translates better, but slower.</string>
     <string name="ai_model_nemotron">Newer, but weaker in Hungarian.</string>
+    <string name="ai_model_qwen_4b_open">Uncensored: does not refuse requests. Check what it writes.</string>
+    <string name="ai_model_qwen_9b_open">Uncensored, translates better, but slower.</string>
     <string name="ai_not_supported">This phone cannot run the writing assistant, it needs Android 6 and a 64 bit processor.</string>
     <string name="ai_password">Not available in password fields</string>
     <string name="ai_replace_failed">The text has changed, the result was copied to the clipboard</string>

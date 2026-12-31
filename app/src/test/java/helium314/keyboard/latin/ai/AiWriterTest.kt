@@ -10,6 +10,8 @@ import android.text.InputType
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import helium314.keyboard.ShadowInputMethodManager2
 import helium314.keyboard.ShadowInputMethodService
@@ -146,6 +148,17 @@ class AiWriterTest {
         button(action.buttonId).performClick()
         await { button(action.buttonId).isEnabled && !button(R.id.ai_stop).shown }
     }
+
+    /** types an own instruction and sends it */
+    private fun AiRewriteActivity.ask(instruction: String) {
+        findViewById<EditText>(R.id.ai_own).setText(instruction)
+        button(R.id.ai_send).performClick()
+        await { !button(R.id.ai_stop).shown && button(R.id.ai_send).isEnabled }
+    }
+
+    /** the buttons of the last used instructions */
+    private fun AiRewriteActivity.recent() = findViewById<LinearLayout>(R.id.ai_recent)
+        .let { row -> List(row.childCount) { row.getChildAt(it) as Button } }
 
     /** presses replace and returns to the chat */
     private fun AiRewriteActivity.replace() {
@@ -332,6 +345,69 @@ class AiWriterTest {
         val window = open()
         assertFalse(window.button(R.id.ai_fix).shown)
         assertEquals(window.getString(R.string.ai_no_text), window.label(R.id.ai_message).text.toString())
+    }
+
+    @Test fun anOwnInstructionIsCarriedOutOnTheText() {
+        type("The meeting is on Thursday")
+        model.pieces = listOf("A találkozó hétfőn lesz")
+        val window = open()
+        val own = window.findViewById<EditText>(R.id.ai_own)
+        assertEquals(OwnPrompt.FIELD, own.privateImeOptions)
+        assertFalse(window.button(R.id.ai_send).isEnabled)
+        own.setText("  Írd át magyarra, de legyen hétfő ")
+        own.onEditorAction(EditorInfo.IME_ACTION_SEND) // the key of the keyboard
+        await { !window.button(R.id.ai_stop).shown && window.button(R.id.ai_replace).isEnabled }
+        assertEquals("Írd át magyarra, de legyen hétfő\n\nText:\nThe meeting is on Thursday",
+            model.requests.single().last().content)
+        assertFalse(window.label(R.id.ai_warning).shown) // the change was asked for
+        assertEquals(window.getString(R.string.ai_replace), window.button(R.id.ai_replace).text.toString())
+        window.replace()
+        assertEquals("A találkozó hétfőn lesz", ShadowInputMethodService.text)
+    }
+
+    @Test fun anEmptyFieldTakesAnOwnInstruction() {
+        type("")
+        model.pieces = listOf("Boldog születésnapot!")
+        val window = open()
+        window.ask("Írj születésnapi köszöntőt")
+        assertEquals("Írj születésnapi köszöntőt", model.requests.single().last().content)
+        assertEquals(window.getString(R.string.ai_check_result), window.label(R.id.ai_message).text.toString())
+        assertEquals(window.getString(R.string.ai_insert), window.button(R.id.ai_replace).text.toString())
+        window.button(R.id.ai_redo).performClick()
+        await { !window.button(R.id.ai_stop).shown && window.button(R.id.ai_replace).isEnabled }
+        assertEquals(List(2) { "Írj születésnapi köszöntőt" }, model.requests.map { it.last().content })
+        window.replace()
+        assertEquals("Boldog születésnapot!", ShadowInputMethodService.text)
+    }
+
+    @Test fun theLastInstructionsAreOneTapAway() {
+        type("egy szöveg")
+        var window = open()
+        assertTrue(window.recent().isEmpty())
+        window.ask("Legyen vers")
+        window.ask("Legyen rövidebb")
+        window.ask("Legyen vers") // moves to the front, no second button
+        assertEquals(listOf("Legyen vers", "Legyen rövidebb"), window.recent().map { it.text.toString() })
+        assertFalse(window.recent().first().shown) // the answer needs the room
+        controller!!.destroy()
+
+        window = open()
+        assertTrue(window.recent().first().shown)
+        model.requests.clear()
+        window.recent()[1].performClick()
+        await { !window.button(R.id.ai_stop).shown && window.button(R.id.ai_replace).isEnabled }
+        assertEquals("Legyen rövidebb\n\nText:\negy szöveg", model.requests.single().last().content)
+        window.recent()[1].performLongClick()
+        assertEquals(listOf("Legyen rövidebb"), window.recent().map { it.text.toString() })
+        assertEquals(listOf("Legyen rövidebb"), OwnPrompt.recent(latinIME))
+    }
+
+    @Test fun theAssistantDoesNotOpenFromItsOwnField() {
+        type("egy szöveg")
+        while (shadowOf(latinIME.application).nextStartedActivity != null) { /* anything from before */ }
+        ShadowInputMethodService.privateImeOptions = OwnPrompt.FIELD
+        pressKey()
+        assertNull(shadowOf(latinIME.application).nextStartedActivity)
     }
 
     @Test fun otherPhonesAreToldSo() {

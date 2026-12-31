@@ -14,12 +14,20 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
+import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -38,12 +46,14 @@ import helium314.keyboard.latin.panel.PanelButton
 import helium314.keyboard.latin.panel.PanelColors
 import helium314.keyboard.latin.panel.PanelSheet
 import helium314.keyboard.latin.panel.PanelUi
+import helium314.keyboard.llm.LlamaEngine.Message
 import helium314.keyboard.llm.LlamaEngine.Status
 import java.util.concurrent.Executors
 
 /**
- * Rewrites or translates the text of a field with a language model running on the device, and hands the
- * result back to [AiWriter]. Runs in its own process, without the rest of the keyboard.
+ * Rewrites or translates the text of a field with a language model running on the device, or does with it what
+ * the user's own instruction says, and hands the result back to [AiWriter]. Runs in its own process, without the
+ * rest of the keyboard.
  */
 class AiRewriteActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
@@ -55,7 +65,8 @@ class AiRewriteActivity : ComponentActivity() {
     private var answer = ""
     private var status: Status? = null
     private var notice = 0 // resource of a message about the last thing which happened, 0 if none
-    private var lastAction: AiAction? = null
+    private var lastAction: AiAction? = null // only one of these two is set
+    private var lastInstruction: String? = null
     private val poll = Runnable { pollDownload() }
 
     private lateinit var ui: PanelUi
@@ -73,6 +84,11 @@ class AiRewriteActivity : ComponentActivity() {
     private lateinit var bottom: LinearLayout
     private lateinit var stop: PanelButton
     private lateinit var replace: PanelButton
+    private lateinit var composer: LinearLayout
+    private lateinit var recentScroll: HorizontalScrollView
+    private lateinit var recent: LinearLayout
+    private lateinit var own: EditText
+    private lateinit var send: PanelButton
     private lateinit var models: ModelsPage
 
     private val closeModels = object : OnBackPressedCallback(false) {
@@ -94,6 +110,7 @@ class AiRewriteActivity : ComponentActivity() {
         ui = PanelUi(this, PanelColors.of(intent))
         createViews()
         onBackPressedDispatcher.addCallback(this, closeModels)
+        fillRecent()
         update()
     }
 
@@ -121,8 +138,9 @@ class AiRewriteActivity : ComponentActivity() {
 
     private fun createViews() {
         val colors = ui.colors
-        // a tap outside only closes the window while there is no answer to lose
-        val sheet = PanelSheet(this, ui) { if (!working && answer.isEmpty()) finish() }
+        // a tap outside only closes the window while there is nothing to lose
+        val sheet = PanelSheet(this, ui) { if (!working && answer.isEmpty() && own.text.isBlank()) finish() }
+        sheet.root.isFocusableInTouchMode = true // takes the focus which the own instruction gives up
 
         chooser = ui.iconButton(R.drawable.ic_panel_tune, getString(R.string.ai_choose_model), Kind.TONAL).apply {
             id = R.id.ai_model
@@ -166,7 +184,7 @@ class AiRewriteActivity : ComponentActivity() {
 
         redo = ui.iconButton(R.drawable.ic_panel_redo, getString(R.string.ai_again)).apply {
             id = R.id.ai_redo
-            setOnClickListener { lastAction?.let { run(it) } }
+            setOnClickListener { lastInstruction?.let { runOwn(it) } ?: lastAction?.let { run(it) } }
         }
         copy = ui.iconButton(R.drawable.ic_panel_copy, getString(android.R.string.copy)).apply {
             id = R.id.ai_copy
@@ -214,6 +232,9 @@ class AiRewriteActivity : ComponentActivity() {
             addView(content)
         }, weight = 1f)
 
+        composer = createComposer()
+        sheet.add(composer, 10)
+
         stop = ui.button(getString(R.string.ai_stop), R.drawable.ic_panel_close, Kind.TONAL, 52, 16f).apply {
             id = R.id.ai_stop
             setOnClickListener { AiRuntime.stop() }
@@ -248,7 +269,93 @@ class AiRewriteActivity : ComponentActivity() {
         setContentView(sheet.root)
     }
 
+    /** where the user types an own instruction, below the last used ones */
+    private fun createComposer(): LinearLayout {
+        val colors = ui.colors
+        recent = ui.row(8).apply { id = R.id.ai_recent }
+        recentScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(recent)
+        }
+        own = EditText(this).apply {
+            id = R.id.ai_own
+            background = null
+            setTextColor(colors.text)
+            setHintTextColor(colors.muted)
+            setHint(R.string.ai_own_hint)
+            textSize = 15f
+            filters = arrayOf(InputFilter.LengthFilter(OwnPrompt.MAX_CHARACTERS))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            imeOptions = EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            privateImeOptions = OwnPrompt.FIELD
+            // the instruction may take more than one line, and the key still sends it
+            setHorizontallyScrolling(false)
+            maxLines = 3
+            setPadding(ui.dp(16), ui.dp(12), ui.dp(8), ui.dp(12))
+            setOnEditorActionListener { _, _, _ ->
+                sendOwn()
+                true
+            }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable) { send.isEnabled = canSend() }
+            })
+        }
+        send = ui.iconButton(R.drawable.ic_panel_send, getString(R.string.ai_own_send), Kind.PRIMARY, 44).apply {
+            id = R.id.ai_send
+            setOnClickListener { sendOwn() }
+        }
+        val field = ui.row().apply {
+            background = ui.shape(colors.surface, 26)
+            addView(own, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(send, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginEnd = ui.dp(4) })
+        }
+        return ui.column(8).apply {
+            addView(recentScroll, ui.matchWidth())
+            addView(field, ui.matchWidth())
+        }
+    }
+
+    /** a button for each of the last used instructions, a long press removes one */
+    private fun fillRecent() {
+        recent.removeAllViews()
+        for (instruction in OwnPrompt.recent(this)) {
+            val chip = ui.button(instruction.replace('\n', ' '), 0, Kind.TONAL, 36, 13f).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                maxWidth = ui.dp(220)
+                setPadding(ui.dp(14), 0, ui.dp(14), 0)
+                setOnClickListener {
+                    own.setText(instruction)
+                    sendOwn()
+                }
+                setOnLongClickListener {
+                    OwnPrompt.forget(context, instruction)
+                    Toast.makeText(context, R.string.ai_own_forgotten, Toast.LENGTH_SHORT).show()
+                    fillRecent()
+                    update()
+                    true
+                }
+            }
+            recent.addView(chip, LinearLayout.LayoutParams(WRAP_CONTENT, ui.dp(36)))
+        }
+    }
+
+    private fun canSend() = !working && fileTask == 0 && text.length <= AiAction.MAX_CHARACTERS
+        && own.text.isNotBlank()
+
+    private fun sendOwn() {
+        if (canSend()) runOwn(own.text.toString().trim())
+    }
+
+    private fun hideKeyboard() {
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(own.windowToken, 0)
+        own.clearFocus()
+    }
+
     private fun showModels(show: Boolean) {
+        if (show) hideKeyboard()
         models.view.visibility = if (show) View.VISIBLE else View.GONE
         closeModels.isEnabled = show
         pollDownload()
@@ -266,6 +373,12 @@ class AiRewriteActivity : ComponentActivity() {
 
         original.showIf(text.isNotEmpty())
         actions.showIf(supported && model != null && text.isNotEmpty())
+        composer.showIf(supported && model != null)
+        // the answer needs the room, the last instructions come back with the next request
+        recentScroll.showIf(recent.childCount > 0 && !working && answer.isEmpty())
+        for (i in 0 until recent.childCount)
+            recent.getChildAt(i).isEnabled = idle && text.length <= AiAction.MAX_CHARACTERS
+        send.isEnabled = canSend()
         for (action in AiAction.entries) {
             val tile = findViewById<PanelButton>(action.buttonId)
             tile.isEnabled = idle && text.length <= AiAction.MAX_CHARACTERS
@@ -283,10 +396,12 @@ class AiRewriteActivity : ComponentActivity() {
         stop.showIf(working)
         resultCard.showIf(answer.isNotEmpty())
         result.text = answer
-        redo.isEnabled = idle && lastAction != null
+        redo.isEnabled = idle && (lastAction != null || lastInstruction != null)
         copy.isEnabled = !working && answer.isNotEmpty()
         replace.showIf(!working && answer.isNotEmpty())
         replace.isEnabled = !working && status == Status.DONE && answer.isNotEmpty()
+        ui.relabel(replace, getString(if (text.isEmpty()) R.string.ai_insert else R.string.ai_replace),
+            R.drawable.ic_panel_check, Kind.PRIMARY)
         bottom.showIf(working || answer.isNotEmpty())
 
         message.text = when {
@@ -296,17 +411,18 @@ class AiRewriteActivity : ComponentActivity() {
             model == null && partial > 0 -> getString(R.string.ai_downloading, percent(partial, choice!!))
             model == null && AiModel.hasAny(this) -> getString(R.string.ai_model_missing)
             model == null -> getString(R.string.ai_no_model)
-            text.isEmpty() -> getString(R.string.ai_no_text)
             text.length > AiAction.MAX_CHARACTERS -> getString(R.string.ai_too_long, AiAction.MAX_CHARACTERS)
             status == Status.DONE -> getString(R.string.ai_check_result)
-            answer.isEmpty() -> getString(R.string.ai_privacy)
-            else -> ""
+            answer.isNotEmpty() -> ""
+            text.isEmpty() -> getString(R.string.ai_no_text)
+            else -> getString(R.string.ai_privacy)
         }
         message.showIf(message.text.isNotEmpty())
         val problem = when {
             working -> 0
             status == Status.CUT_OFF -> R.string.ai_cut_off
-            status == Status.DONE && FactCheck.differs(text, answer) -> R.string.ai_differs
+            // an own instruction may ask for any change, so only the rewrites and translations are checked
+            status == Status.DONE && lastAction != null && FactCheck.differs(text, answer) -> R.string.ai_differs
             else -> 0
         }
         warning.showIf(problem != 0)
@@ -333,16 +449,30 @@ class AiRewriteActivity : ComponentActivity() {
     }
 
     private fun run(action: AiAction) {
+        lastAction = action
+        lastInstruction = null
+        generate(action.messages(text), AiAction.maxTokens(text))
+    }
+
+    private fun runOwn(instruction: String) {
+        OwnPrompt.remember(this, instruction)
+        fillRecent()
+        lastAction = null
+        lastInstruction = instruction
+        generate(OwnPrompt.messages(instruction, text), OwnPrompt.maxTokens(text))
+    }
+
+    private fun generate(messages: List<Message>, maxTokens: Int) {
         val selected = AiModel.selected(this)
         val model = AiModel.current(this) ?: return update()
         AiModel.select(this, selected) // stays with it, even if another one gets downloaded
-        lastAction = action
+        hideKeyboard() // of the own instruction, the answer needs the room
         working = true
         answer = ""
         status = null
         notice = R.string.ai_loading
         update()
-        AiRuntime.generate(this, model, action.messages(text), AiAction.maxTokens(text), object : AiRuntime.Callbacks {
+        AiRuntime.generate(this, model, messages, maxTokens, object : AiRuntime.Callbacks {
             override fun onReady() {
                 notice = R.string.ai_generating
                 update()
@@ -374,8 +504,11 @@ class AiRewriteActivity : ComponentActivity() {
     }
 
     private fun downloadModel(choice: AiModel.Choice) {
-        val problem = downloadProblem(this,
-            if (choice == AiModel.Choice.QWEN_4B) MIN_HELPER_VERSION else CHOICES_HELPER_VERSION)
+        val problem = downloadProblem(this, when (choice) {
+            AiModel.Choice.QWEN_4B -> MIN_HELPER_VERSION
+            AiModel.Choice.QWEN_9B, AiModel.Choice.NEMOTRON -> CHOICES_HELPER_VERSION
+            AiModel.Choice.QWEN_4B_OPEN, AiModel.Choice.QWEN_9B_OPEN -> OPEN_HELPER_VERSION
+        })
         if (problem != 0) {
             notice = problem
             return update()
@@ -467,6 +600,8 @@ class AiRewriteActivity : ComponentActivity() {
         private const val MIN_HELPER_VERSION = 5
         /** version 1.6 of the helper, which can download the other models too */
         private const val CHOICES_HELPER_VERSION = 7
+        /** version 1.8 of the helper, which can download the uncensored models */
+        private const val OPEN_HELPER_VERSION = 9
         private const val POLL_MS = 1000L
 
         /** resource describing why the helper app can't download a model, or 0 */

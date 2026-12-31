@@ -25,6 +25,15 @@ object ModelDownload {
     const val NEMOTRON_URL = "https://huggingface.co/bartowski/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF/resolve/" +
             "7a243bc11b80212594a71d2ecddde5798a43e265/NVIDIA-Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf"
     const val NEMOTRON_SIZE = 5_162_292_576L
+    /* uncensored: the Qwen3.5 models with their refusals removed by the tool Heretic (Apache 2.0 license) */
+    /** tvall43's 4B, as packaged by mradermacher */
+    const val QWEN_4B_OPEN_URL = "https://huggingface.co/mradermacher/Qwen3.5-4B-heretic-i1-GGUF/resolve/" +
+            "66168b13d9596b428e6dc6249515f6ac17e4103d/Qwen3.5-4B-heretic.i1-Q4_K_M.gguf"
+    const val QWEN_4B_OPEN_SIZE = 2_707_515_008L
+    /** llmfan46's 9B */
+    const val QWEN_9B_OPEN_URL = "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/" +
+            "resolve/521498ff5b8f128617a32ba0fe7e40f4cda9fc97/Qwen3.5-9B-Ultra-Uncensored-Heretic-Q4_K_M.gguf"
+    const val QWEN_9B_OPEN_SIZE = 5_527_953_952L
     /** whisper base fine-tuned for Hungarian (MIT license) */
     const val SPEECH_URL = "https://huggingface.co/sarpba/whisper-base-hungarian-soup-GGML/resolve/" +
             "fa96ceba32cfbe38555c5c720ddcd40d31150ac3/ggml-whisper-base-hungarian-soup-q8_0.bin"

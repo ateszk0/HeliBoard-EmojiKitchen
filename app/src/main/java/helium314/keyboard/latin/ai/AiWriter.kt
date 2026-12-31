@@ -28,6 +28,8 @@ class AiWriter(private val latinIME: LatinIME, private val fieldReturn: FieldRet
 
     fun open() {
         val field = fieldReturn.currentField() ?: return
+        // not from the assistant's own window, where one types the own instructions
+        if (latinIME.currentInputEditorInfo?.privateImeOptions == OwnPrompt.FIELD) return
         if (Settings.getValues().mInputAttributes.mIsPasswordField) return toast(R.string.ai_password)
         if (latinIME.currentInputConnection == null) return
         fieldReturn.cancel()

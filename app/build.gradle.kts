@@ -21,9 +21,9 @@ android {
         applicationId = "helium314.keyboard.emojikitchen"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4310
+        versionCode = 4311
         // automated builds add their number, see .github/workflows/emoji-kitchen-release.yml
-        versionName = "4.3-beta2-kitchen10" + System.getenv("KITCHEN_BUILD").orEmpty()
+        versionName = "4.3-beta2-kitchen11" + System.getenv("KITCHEN_BUILD").orEmpty()
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))

@@ -257,7 +257,7 @@ class ModelDownloadTest {
     }
 
     @Test fun theOtherWritingModelsGoToTheirOwnPlaces() {
-        for (model in listOf(DownloadModel.QWEN_9B, DownloadModel.NEMOTRON)) {
+        for (model in DownloadModel.entries - DownloadModel.WRITING - DownloadModel.SPEECH) {
             installKeyboard()
             ModelDownloadService.state = ModelDownloadService.State(Stage.IDLE)
             assertEquals(Stage.DONE, runService(model.id))
@@ -271,6 +271,8 @@ class ModelDownloadTest {
         installKeyboard()
         FakeKeyboard.knowsModels = false
         assertEquals(Stage.FAILED, runService("qwen9b"))
+        ModelDownloadService.state = ModelDownloadService.State(Stage.IDLE)
+        assertEquals(Stage.FAILED, runService("qwen4bopen"))
         assertTrue(FakeKeyboard.modes.isEmpty())
         assertNull(FakeKeyboard.installed)
         // but still gets the one it knows

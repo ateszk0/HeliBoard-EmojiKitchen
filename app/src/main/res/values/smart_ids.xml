@@ -30,6 +30,9 @@
     <item name="ai_import" type="id" />
     <item name="ai_delete" type="id" />
     <item name="ai_stop" type="id" />
+    <item name="ai_own" type="id" />
+    <item name="ai_send" type="id" />
+    <item name="ai_recent" type="id" />
     <item name="ai_copy" type="id" />
     <item name="ai_replace" type="id" />
     <item name="ai_redo" type="id" />
