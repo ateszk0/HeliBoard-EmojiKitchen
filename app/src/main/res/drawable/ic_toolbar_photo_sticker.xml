@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- a sticker with a corner peeling off -->
+    <path
+        android:fillColor="#FFF"
+        android:fillType="evenOdd"
+        android:pathData="M4,3h16a2,2 0,0 1,2 2v9l-7,7h-11a2,2 0,0 1,-2 -2v-14a2,2 0,0 1,2 -2zM4,5v14h9v-4a2,2 0,0 1,2 -2h5v-8z" />
+    <!-- a picture on it -->
+    <path
+        android:fillColor="#FFF"
+        android:pathData="M8.5,7a1.6,1.6 0,1 1,0 3.2a1.6,1.6 0,1 1,0 -3.2zM5.5,17l3,-4.5l2,2.5l0.8,-1v3z" />
+</vector>

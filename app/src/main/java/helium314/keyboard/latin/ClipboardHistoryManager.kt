@@ -37,6 +37,7 @@ import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.smart.ClipEntities
 import helium314.keyboard.latin.smart.ClipEntity
+import helium314.keyboard.latin.photosticker.PhotoStickerSender
 import helium314.keyboard.latin.utils.InputTypeUtils
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.ToolbarKey
@@ -250,6 +251,8 @@ class ClipboardHistoryManager(
             }
             imageView.setOnClickListener(onClickListener)
         }
+        val offerSticker = hasImage && latinIME.mSettings.current.mSmartClipboard && !isClipSensitive(inputType)
+            && editorInfo != null && PhotoStickerSender.accepts(editorInfo)
 
         val closeButton = binding.clipboardSuggestionClose
         closeButton.setImageDrawable(KeyboardIconsSet.instance.getIconDrawable(ToolbarKey.CLOSE_HISTORY.name.lowercase()))
@@ -269,6 +272,8 @@ class ClipboardHistoryManager(
 
         if (entities.isNotEmpty())
             addEntityChips(binding, entities, offerWholeContent)
+        if (offerSticker)
+            addStickerChips(binding, clipItem.uri)
 
         clipboardSuggestionView = binding.root
         return clipboardSuggestionView
@@ -277,34 +282,19 @@ class ClipboardHistoryManager(
     /** puts a chip for each of [entities] before the whole text, all of it scrollable */
     private fun addEntityChips(binding: ClipboardSuggestionBinding, entities: List<ClipEntity>, offerWholeContent: Boolean) {
         val root = binding.root as ViewGroup
-        val density = latinIME.resources.displayMetrics.density
         val screenWidth = latinIME.resources.displayMetrics.widthPixels
-        val colors = latinIME.mSettings.current.mColors
         val row = LinearLayout(root.context)
         entities.forEach { entity ->
-            val chip = TextView(root.context).apply {
-                id = R.id.smart_clip_chip
-                val shown = if (entity.type == ClipEntity.Type.LINK)
-                    entity.value.substringAfter("://").removePrefix("www.") else entity.value
-                text = "${entity.type.symbol} $shown"
-                isSingleLine = true
-                ellipsize = TextUtils.TruncateAt.END
-                maxWidth = (screenWidth * 0.45f).toInt()
-                gravity = Gravity.CENTER
-                textSize = 14f
-                setPadding((10 * density).toInt(), 0, (10 * density).toInt(), 0)
-                setTextColor(colors.get(ColorType.KEY_TEXT))
-                setBackgroundResource(R.drawable.clipboard_suggestion_background)
-                colors.setBackground(this, ColorType.CLIPBOARD_SUGGESTION_BACKGROUND)
-                setOnClickListener {
-                    // the suggestion stays, so several parts can be inserted one after the other
-                    AudioAndHapticFeedbackManager.getInstance()
-                        .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, it, HapticEvent.KEY_PRESS)
-                    latinIME.onTextInput(entity.value)
-                }
+            val shown = if (entity.type == ClipEntity.Type.LINK)
+                entity.value.substringAfter("://").removePrefix("www.") else entity.value
+            val chip = createChip(root, "${entity.type.symbol} $shown")
+            chip.id = R.id.smart_clip_chip
+            chip.setOnClickListener {
+                // the suggestion stays, so several parts can be inserted one after the other
+                chipFeedback(it)
+                latinIME.onTextInput(entity.value)
             }
-            row.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.MATCH_PARENT).apply { setMargins(0, (5 * density).toInt(), (4 * density).toInt(), (5 * density).toInt()) })
+            row.addView(chip, chipLayoutParams())
         }
         val image = binding.clipboardSuggestionImage
         root.removeView(binding.clipboardSuggestionText)
@@ -320,6 +310,56 @@ class ClipboardHistoryManager(
         root.addView(scroll, 0, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         root.layoutParams = root.layoutParams?.apply { width = ViewGroup.LayoutParams.MATCH_PARENT }
     }
+
+    /**
+     * Puts chips before the copied picture which send it as sticker right away, cut out or as a whole.
+     * A long press opens the sticker window instead, to see and change what gets cut out first.
+     */
+    private fun addStickerChips(binding: ClipboardSuggestionBinding, picture: Uri) {
+        val root = binding.root as ViewGroup
+        fun add(id: Int, text: Int, cutOut: Boolean) {
+            val chip = createChip(root, latinIME.getString(text))
+            chip.id = id
+            chip.setOnClickListener {
+                chipFeedback(it)
+                dontShowCurrentSuggestion = true
+                binding.root.isGone = true
+                latinIME.sendCopiedSticker(picture, cutOut)
+            }
+            chip.setOnLongClickListener {
+                chipFeedback(it)
+                latinIME.launchPhotoSticker(picture)
+                true
+            }
+            root.addView(chip, root.indexOfChild(binding.clipboardSuggestionImage), chipLayoutParams())
+        }
+        add(R.id.clip_sticker_cut, R.string.copied_sticker_cut, true)
+        add(R.id.clip_sticker_whole, R.string.copied_sticker_whole, false)
+    }
+
+    private fun createChip(parent: ViewGroup, label: String) = TextView(parent.context).apply {
+        val density = latinIME.resources.displayMetrics.density
+        val colors = latinIME.mSettings.current.mColors
+        text = label
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.END
+        maxWidth = (latinIME.resources.displayMetrics.widthPixels * 0.45f).toInt()
+        gravity = Gravity.CENTER
+        textSize = 14f
+        setPadding((10 * density).toInt(), 0, (10 * density).toInt(), 0)
+        setTextColor(colors.get(ColorType.KEY_TEXT))
+        setBackgroundResource(R.drawable.clipboard_suggestion_background)
+        colors.setBackground(this, ColorType.CLIPBOARD_SUGGESTION_BACKGROUND)
+    }
+
+    private fun chipLayoutParams(): LinearLayout.LayoutParams {
+        val density = latinIME.resources.displayMetrics.density
+        return LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT)
+            .apply { setMargins(0, (5 * density).toInt(), (4 * density).toInt(), (5 * density).toInt()) }
+    }
+
+    private fun chipFeedback(view: View) = AudioAndHapticFeedbackManager.getInstance()
+        .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, view, HapticEvent.KEY_PRESS)
 
     private fun removeClipboardSuggestion() {
         dontShowCurrentSuggestion = true

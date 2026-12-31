@@ -95,7 +95,7 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$RUNNER_TEMP/key.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
           chmod +x gradlew
-          ./gradlew -Dorg.gradle.jvmargs=-Xmx4g :emojikitchen:testDebugUnitTest :app:testDebugUnitTest --tests '*emojikitchen*' --tests '*latin.gif*' --tests '*latin.smart*'
+          ./gradlew -Dorg.gradle.jvmargs=-Xmx4g :emojikitchen:testDebugUnitTest :app:testDebugUnitTest --tests '*emojikitchen*' --tests '*latin.gif*' --tests '*latin.smart*' --tests '*latin.photosticker*'
           ./gradlew -Dorg.gradle.jvmargs=-Xmx4g :app:assembleRelease :emojikitchen:assembleRelease
 
       - name: Publish

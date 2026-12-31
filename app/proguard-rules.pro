@@ -12,3 +12,6 @@
 # after upgrading to gradle 8, stack traces contain "unknown source"
 -keepattributes SourceFile,LineNumberTable
 -dontobfuscate
+
+# LiteRT classes are looked up by its native code
+-keep class org.tensorflow.lite.** { *; }

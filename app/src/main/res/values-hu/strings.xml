@@ -606,5 +606,23 @@
     <string name="smart_snippet_trigger_used">Ez a rövidítés már foglalt</string>
     <string name="smart_snippet_text">Szöveg</string>
     <string name="smart_clipboard">Okos vágólap</string>
-    <string name="smart_clipboard_summary">A kimásolt szövegben talált kódot, telefonszámot, linket és címet külön is felajánlja</string>
+    <string name="smart_clipboard_summary">A kimásolt szöveg kódját, telefonszámát, linkjét és címét külön is felajánlja, a kimásolt képet pedig matricaként</string>
+    <!-- stickers made from a photo -->
+    <string name="photo_sticker">Fotómatrica</string>
+    <string name="photo_sticker_hint">Koppints arra, amit ki akarsz vágni. Újabb koppintással további részeket adhatsz hozzá.</string>
+    <string name="photo_sticker_choose_photo">Válassz egy fotót</string>
+    <string name="photo_sticker_nothing">Ott nem találtam semmit, koppints máshová</string>
+    <string name="photo_sticker_failed">Ebből a fotóból nem sikerült matricát készíteni</string>
+    <string name="photo_sticker_outline">Fehér keret</string>
+    <string name="photo_sticker_other_photo">Másik fotó</string>
+    <string name="photo_sticker_reset">Újrakezdés</string>
+    <string name="photo_sticker_send">Küldés</string>
+    <string name="photo_sticker_not_accepted">Ez a szövegmező nem fogad matricát</string>
+    <string name="photo_sticker_not_sent">A matricát nem sikerült elküldeni</string>
+    <string name="photo_sticker_whole">Egész kép</string>
+    <string name="photo_sticker_whole_hint">Az egész kép lesz a matrica</string>
+    <string name="photo_sticker_paste">Vágólapról</string>
+    <string name="photo_sticker_working">Matrica készül…</string>
+    <string name="copied_sticker_cut">✂ Matrica</string>
+    <string name="copied_sticker_whole">Egész kép</string>
 </resources>

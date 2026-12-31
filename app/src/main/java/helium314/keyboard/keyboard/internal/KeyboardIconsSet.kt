@@ -144,6 +144,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.CLOSE_HISTORY -> R.drawable.ic_close
                     ToolbarKey.EMOJI -> R.drawable.sym_keyboard_smiley_holo
                     ToolbarKey.GIF -> R.drawable.ic_toolbar_gif
+                    ToolbarKey.PHOTO_STICKER -> R.drawable.ic_toolbar_photo_sticker
                     ToolbarKey.LEFT -> R.drawable.ic_dpad_left
                     ToolbarKey.RIGHT -> R.drawable.ic_dpad_right
                     ToolbarKey.UP -> R.drawable.ic_dpad_up
@@ -209,6 +210,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.CLOSE_HISTORY -> R.drawable.ic_close
                     ToolbarKey.EMOJI -> R.drawable.sym_keyboard_smiley_lxx
                     ToolbarKey.GIF -> R.drawable.ic_toolbar_gif
+                    ToolbarKey.PHOTO_STICKER -> R.drawable.ic_toolbar_photo_sticker
                     ToolbarKey.LEFT -> R.drawable.ic_dpad_left
                     ToolbarKey.RIGHT -> R.drawable.ic_dpad_right
                     ToolbarKey.UP -> R.drawable.ic_dpad_up
@@ -274,6 +276,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.CLOSE_HISTORY -> R.drawable.ic_close_rounded
                     ToolbarKey.EMOJI -> R.drawable.sym_keyboard_smiley_rounded
                     ToolbarKey.GIF -> R.drawable.ic_toolbar_gif
+                    ToolbarKey.PHOTO_STICKER -> R.drawable.ic_toolbar_photo_sticker
                     ToolbarKey.LEFT -> R.drawable.ic_dpad_left_rounded
                     ToolbarKey.RIGHT -> R.drawable.ic_dpad_right_rounded
                     ToolbarKey.UP -> R.drawable.ic_dpad_up_rounded

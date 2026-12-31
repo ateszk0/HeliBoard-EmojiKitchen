@@ -245,13 +245,13 @@ class GifTest {
             return getEnabledToolbarKeys(prefs)
         }
         // next to the emoji key, everything else stays
-        assertEquals(listOf(ToolbarKey.EMOJI, ToolbarKey.GIF, ToolbarKey.CLIPBOARD, ToolbarKey.SETTINGS),
+        assertEquals(listOf(ToolbarKey.EMOJI, ToolbarKey.GIF, ToolbarKey.PHOTO_STICKER, ToolbarKey.CLIPBOARD, ToolbarKey.SETTINGS),
             upgraded("EMOJI:true|CLIPBOARD:true|SETTINGS:true|VOICE:false"))
         // without emoji key after the last shown one
-        assertEquals(listOf(ToolbarKey.SETTINGS, ToolbarKey.COPY, ToolbarKey.GIF),
+        assertEquals(listOf(ToolbarKey.SETTINGS, ToolbarKey.COPY, ToolbarKey.GIF, ToolbarKey.PHOTO_STICKER),
             upgraded("SETTINGS:true|EMOJI:false|COPY:true|VOICE:false"))
         // switched off by the user, so it stays off
-        assertEquals(listOf(ToolbarKey.EMOJI), upgraded("EMOJI:true|GIF:false"))
+        assertEquals(listOf(ToolbarKey.EMOJI), upgraded("EMOJI:true|GIF:false|PHOTO_STICKER:false"))
         prefs.edit { remove(Settings.PREF_TOOLBAR_KEYS) }
         upgradeToolbarPrefs(prefs)
         assertTrue(ToolbarKey.GIF in getEnabledToolbarKeys(prefs)) // part of the default toolbar

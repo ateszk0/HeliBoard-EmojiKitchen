@@ -65,6 +65,7 @@ fun getCodeForToolbarKey(key: ToolbarKey) = Settings.getInstance().getCustomTool
     VOICE -> KeyCode.VOICE_INPUT
     CLIPBOARD -> KeyCode.CLIPBOARD
     GIF -> KeyCode.GIF_SEARCH
+    PHOTO_STICKER -> KeyCode.PHOTO_STICKER
     NUMPAD -> KeyCode.NUMPAD
     DPAD -> KeyCode.DPAD
     UNDO -> KeyCode.UNDO
@@ -121,7 +122,7 @@ fun getCodeForToolbarKeyLongClick(key: ToolbarKey) = Settings.getInstance().getC
 // names need to be aligned with resources strings (using lowercase of key.name)
 enum class ToolbarKey {
     VOICE, CLIPBOARD, NUMPAD, DPAD, UNDO, REDO, SETTINGS, SELECT_ALL, SELECT_WORD, COPY, CUT, PASTE, ONE_HANDED, FLOATING, SPLIT,
-    INCOGNITO, AUTOCORRECT, CLEAR_CLIPBOARD, CLOSE_HISTORY, EMOJI, GIF, LEFT, RIGHT, UP, DOWN, WORD_LEFT, WORD_RIGHT,
+    INCOGNITO, AUTOCORRECT, CLEAR_CLIPBOARD, CLOSE_HISTORY, EMOJI, GIF, PHOTO_STICKER, LEFT, RIGHT, UP, DOWN, WORD_LEFT, WORD_RIGHT,
     PAGE_UP, PAGE_DOWN, FULL_LEFT, FULL_RIGHT, PAGE_START, PAGE_END, BACKGROUND_GATHERING
 }
 
@@ -132,7 +133,7 @@ enum class ToolbarMode {
 val toolbarKeyStrings = entries.associateWithTo(EnumMap(ToolbarKey::class.java)) { it.toString().lowercase(Locale.US) }
 
 val defaultToolbarPref by lazy {
-    val default = listOf(SETTINGS, VOICE, CLIPBOARD, GIF, UNDO, REDO, SELECT_WORD, COPY, PASTE, LEFT, RIGHT)
+    val default = listOf(SETTINGS, VOICE, CLIPBOARD, GIF, PHOTO_STICKER, UNDO, REDO, SELECT_WORD, COPY, PASTE, LEFT, RIGHT)
     val others = entries.filterNot { it in default || it == CLOSE_HISTORY }
     default.joinToString(Separators.ENTRY) { it.name + Separators.KV + true } + Separators.ENTRY +
             others.joinToString(Separators.ENTRY) { it.name + Separators.KV + false }
@@ -151,22 +152,23 @@ val defaultClipboardToolbarPref by lazy {
 
 /** add missing keys, typically because a new key has been added */
 fun upgradeToolbarPrefs(prefs: SharedPreferences) {
-    addEnabledGifKey(prefs)
+    addEnabledKey(prefs, GIF, EMOJI)
+    addEnabledKey(prefs, PHOTO_STICKER, GIF)
     upgradeToolbarPref(prefs, Settings.PREF_TOOLBAR_KEYS, defaultToolbarPref)
     upgradeToolbarPref(prefs, Settings.PREF_PINNED_TOOLBAR_KEYS, defaultPinnedToolbarPref)
     upgradeToolbarPref(prefs, Settings.PREF_CLIPBOARD_TOOLBAR_KEYS, defaultClipboardToolbarPref)
 }
 
 /**
- * New keys get added switched off, but the GIF search is meant to be found: it is switched on in an existing
- * toolbar, next to the emoji key if that one is shown. Nothing else of the toolbar changes.
+ * New keys get added switched off, but some are meant to be found: those are switched on in an existing
+ * toolbar, next to [neighbor] if that one is shown. Nothing else of the toolbar changes.
  */
-private fun addEnabledGifKey(prefs: SharedPreferences) {
+private fun addEnabledKey(prefs: SharedPreferences, key: ToolbarKey, neighbor: ToolbarKey) {
     val keys = prefs.getString(Settings.PREF_TOOLBAR_KEYS, null)?.split(Separators.ENTRY)?.toMutableList() ?: return
-    if (keys.any { it.startsWith(GIF.name + Separators.KV) }) return // the user has decided already
-    val emoji = keys.indexOf(EMOJI.name + Separators.KV + true)
-    val after = if (emoji >= 0) emoji else keys.indexOfLast { it.endsWith(Separators.KV + true) }
-    keys.add(after + 1, GIF.name + Separators.KV + true)
+    if (keys.any { it.startsWith(key.name + Separators.KV) }) return // the user has decided already
+    val neighborIndex = keys.indexOf(neighbor.name + Separators.KV + true)
+    val after = if (neighborIndex >= 0) neighborIndex else keys.indexOfLast { it.endsWith(Separators.KV + true) }
+    keys.add(after + 1, key.name + Separators.KV + true)
     prefs.edit { putString(Settings.PREF_TOOLBAR_KEYS, keys.joinToString(Separators.ENTRY)) }
 }
 

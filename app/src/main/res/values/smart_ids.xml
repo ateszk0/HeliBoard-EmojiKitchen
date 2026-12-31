@@ -2,4 +2,15 @@
 <resources>
     <item name="smart_chip" type="id" />
     <item name="smart_clip_chip" type="id" />
+    <item name="photo_sticker_message" type="id" />
+    <item name="photo_sticker_photo" type="id" />
+    <item name="photo_sticker_result" type="id" />
+    <item name="photo_sticker_outline" type="id" />
+    <item name="photo_sticker_reset" type="id" />
+    <item name="photo_sticker_send" type="id" />
+    <item name="photo_sticker_choose" type="id" />
+    <item name="photo_sticker_whole" type="id" />
+    <item name="photo_sticker_paste" type="id" />
+    <item name="clip_sticker_cut" type="id" />
+    <item name="clip_sticker_whole" type="id" />
 </resources>

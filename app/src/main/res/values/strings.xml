@@ -1377,5 +1377,23 @@ New dictionary:
     <string name="smart_snippet_trigger_used">This abbreviation is already used</string>
     <string name="smart_snippet_text">Text</string>
     <string name="smart_clipboard">Smart clipboard</string>
-    <string name="smart_clipboard_summary">Offers codes, phone numbers, links and addresses found in the copied text on their own</string>
+    <string name="smart_clipboard_summary">Offers codes, phone numbers, links and addresses of a copied text on their own, and a copied picture as sticker</string>
+    <!-- stickers made from a photo -->
+    <string name="photo_sticker">Photo sticker</string>
+    <string name="photo_sticker_hint">Tap what you want to cut out. More taps add more parts.</string>
+    <string name="photo_sticker_choose_photo">Choose a photo</string>
+    <string name="photo_sticker_nothing">Nothing found there, tap something else</string>
+    <string name="photo_sticker_failed">Could not make a sticker from this photo</string>
+    <string name="photo_sticker_outline">White outline</string>
+    <string name="photo_sticker_other_photo">Other photo</string>
+    <string name="photo_sticker_reset">Start over</string>
+    <string name="photo_sticker_send">Send</string>
+    <string name="photo_sticker_not_accepted">This text field does not accept stickers</string>
+    <string name="photo_sticker_not_sent">The sticker could not be sent</string>
+    <string name="photo_sticker_whole">Whole picture</string>
+    <string name="photo_sticker_whole_hint">The whole picture becomes the sticker</string>
+    <string name="photo_sticker_paste">Clipboard</string>
+    <string name="photo_sticker_working">Making the sticker…</string>
+    <string name="copied_sticker_cut">✂ Sticker</string>
+    <string name="copied_sticker_whole">Whole</string>
 </resources>

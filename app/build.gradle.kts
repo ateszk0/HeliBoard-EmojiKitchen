@@ -21,9 +21,9 @@ android {
         applicationId = "helium314.keyboard.emojikitchen"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4305
+        versionCode = 4306
         // automated builds add their number, see .github/workflows/emoji-kitchen-release.yml
-        versionName = "4.3-beta2-kitchen5" + System.getenv("KITCHEN_BUILD").orEmpty()
+        versionName = "4.3-beta2-kitchen6" + System.getenv("KITCHEN_BUILD").orEmpty()
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -108,6 +108,8 @@ android {
         jniLibs {
             // shrinks APK by 3 MB, zipped size unchanged
             useLegacyPackaging = true
+            // the photo sticker is not offered on x86, which would make the APK considerably larger
+            excludes += listOf("lib/x86/libtensorflowlite_jni.so", "lib/x86_64/libtensorflowlite_jni.so")
         }
     }
 
@@ -138,6 +140,7 @@ dependencies {
     // androidx
     implementation("androidx.core:core-ktx:1.17.0") // 1.18.0 requires minSdk 23
     implementation("androidx.recyclerview:recyclerview:1.4.0")
+    implementation("com.google.ai.edge.litert:litert:1.4.1") // runs the model which cuts out photo stickers
     implementation("androidx.autofill:autofill:1.3.0")
     implementation("androidx.viewpager2:viewpager2:1.1.0")
 
