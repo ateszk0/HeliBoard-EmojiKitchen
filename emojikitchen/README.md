@@ -44,7 +44,10 @@ not leave it.
   phones with 6 GB or more are advisable. An answer takes several seconds, longer on older phones.
 - The model is [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) (Apache 2.0), quantized to Q4_K_M,
   2.7 GB. The helper app downloads it once, it can be interrupted and continued, and writes it into the keyboard's
-  private storage, which checks size and SHA-256. Alternatively pick your own GGUF file.
+  private storage, which checks size and SHA-256. Alternatively pick your own GGUF file (ChatML models like Qwen, and Gemma).
+- On 30 Hungarian messages (December 2026) no newer small model did better than the default: Gemma 4 E2B and E4B and
+  Nemotron 3.5 Bolt E4B did worse. Qwen3.5 9B (Q4_K_M, 5.7 GB) translates better, but needs about twice the memory,
+  and did not correct or rephrase better.
 - It makes mistakes, in particular when translating into Hungarian. Check the result before sending it. There is a
   warning if a number or a day of the week differs from the original, which does not find other changes.
 - It runs in a separate process (`:ai`), which is freed two minutes after the window was closed, so the keyboard

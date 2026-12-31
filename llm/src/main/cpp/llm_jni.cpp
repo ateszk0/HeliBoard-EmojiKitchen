@@ -82,8 +82,26 @@ std::string apply_chat_template(const char * chat_template, const std::vector<ll
     return std::string(buffer.data(), length);
 }
 
+std::string trim(const std::string & text) {
+    const size_t start = text.find_first_not_of(" \t\r\n");
+    if (start == std::string::npos) return "";
+    return text.substr(start, text.find_last_not_of(" \t\r\n") + 1 - start);
+}
+
+// Gemma 4 has turn markers of its own, which llama_chat_apply_template does not know. This is its chat
+// template without thinking and tools
+std::string gemma4_prompt(const std::vector<llama_chat_message> & chat) {
+    std::string prompt;
+    for (const auto & message : chat) {
+        const std::string role = strcmp(message.role, "assistant") == 0 ? "model" : message.role;
+        prompt += "<|turn>" + role + "\n" + trim(message.content) + "<turn|>\n";
+    }
+    return prompt + "<|turn>model\n";
+}
+
 std::string build_prompt(const llama_model * model, const std::vector<llama_chat_message> & chat) {
     const char * chat_template = llama_model_chat_template(model, nullptr);
+    if (chat_template && strstr(chat_template, "<|turn>")) return gemma4_prompt(chat);
     std::string prompt = chat_template ? apply_chat_template(chat_template, chat) : "";
     if (prompt.empty()) prompt = apply_chat_template("chatml", chat);
     // models which think before answering would take very long, an empty thought skips that
