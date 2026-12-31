@@ -68,6 +68,7 @@ class GifSearchActivity : ComponentActivity() {
     private lateinit var header: View
     private lateinit var searchIcon: View
     private lateinit var back: View
+    private lateinit var searchRow: View
     private lateinit var content: FrameLayout
     private lateinit var grid: RecyclerView
     private lateinit var gridLayout: StaggeredGridLayoutManager
@@ -202,7 +203,7 @@ class GifSearchActivity : ComponentActivity() {
         back = ui.iconButton(R.drawable.ic_panel_back, getString(R.string.dialog_close)).apply {
             setOnClickListener { finish() }
         }
-        val searchRow = LinearLayout(this).apply {
+        searchRow = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             background = ui.shape(colors.surface, 26)
             addView(searchIcon, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginStart = dp(16) })
@@ -210,7 +211,7 @@ class GifSearchActivity : ComponentActivity() {
             addView(field, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
             addView(clear, dp(44), dp(44))
         }
-        sheet.add(searchRow, 10, dp(52))
+        sheet.add(searchRow)
 
         sheet.root.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> view.post { fitResults() } }
         fitTitle()
@@ -219,9 +220,14 @@ class GifSearchActivity : ComponentActivity() {
 
     /** next to a keyboard on a phone held sideways there is room for the results and the search field only */
     private fun fitTitle() {
-        header.isVisible = !ui.shortScreen
-        searchIcon.isVisible = !ui.shortScreen
-        back.isVisible = ui.shortScreen
+        val short = ui.shortScreen
+        header.isVisible = !short
+        searchIcon.isVisible = !short
+        back.isVisible = short
+        searchRow.layoutParams = (searchRow.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            height = dp(if (short) 44 else 52)
+            topMargin = dp(if (short) 4 else 10)
+        }
     }
 
     /** gives the results as much of the space above the keyboard as there is, within reason */
@@ -233,7 +239,7 @@ class GifSearchActivity : ComponentActivity() {
             params.topMargin + params.bottomMargin + if (it === content) 0 else it.height
         }
         val available = sheet.root.height - margins.topMargin - margins.bottomMargin - rest
-        val height = available.coerceIn(dp(48), dp(360))
+        val height = available.coerceIn(dp(40), dp(360))
         if (content.layoutParams.height == height) return
         content.layoutParams = content.layoutParams.apply { this.height = height }
     }
