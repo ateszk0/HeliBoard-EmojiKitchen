@@ -51,6 +51,7 @@ import helium314.keyboard.latin.common.InputPointers;
 import helium314.keyboard.latin.define.DebugFlags;
 import helium314.keyboard.latin.emojikitchen.EmojiKitchenController;
 import helium314.keyboard.latin.gif.GifSender;
+import helium314.keyboard.latin.smart.SmartChips;
 import helium314.keyboard.latin.dictionary.history.UserHistoryDictUtils;
 import helium314.keyboard.latin.inputlogic.InputLogic;
 import helium314.keyboard.latin.settings.Settings;
@@ -141,6 +142,7 @@ public class LatinIME extends InputMethodService implements
     private final ClipboardHistoryManager mClipboardHistoryManager = new ClipboardHistoryManager(this);
     private final EmojiKitchenController mEmojiKitchen = new EmojiKitchenController(this);
     private final GifSender mGifSender = new GifSender(this);
+    private final SmartChips mSmartChips = new SmartChips(this);
 
     public static final class UIHandler extends LeakGuardHandlerWrapper<LatinIME> {
         private static final int MSG_UPDATE_SHIFT_STATE = 0;
@@ -620,6 +622,7 @@ public class LatinIME extends InputMethodService implements
     public void onDestroy() {
         mClipboardHistoryManager.onDestroy();
         mEmojiKitchen.destroy();
+        mSmartChips.reset();
         mGifSender.destroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
@@ -694,6 +697,7 @@ public class LatinIME extends InputMethodService implements
             mSuggestionStripView.setListener(this, view);
         }
         mEmojiKitchen.setButton(hasSuggestionStripView() ? view.findViewById(R.id.emoji_kitchen_sticker) : null);
+        mSmartChips.setContainer(hasSuggestionStripView() ? view.findViewById(R.id.smart_chips) : null);
     }
 
     @Override
@@ -923,6 +927,8 @@ public class LatinIME extends InputMethodService implements
 
         mEmojiKitchen.reset();
         mEmojiKitchen.scheduleUpdate();
+        mSmartChips.reset();
+        mSmartChips.scheduleUpdate();
 
         if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
     }
@@ -957,6 +963,7 @@ public class LatinIME extends InputMethodService implements
         super.onFinishInputView(finishingInput);
         Log.i(TAG, "onFinishInputView");
         mEmojiKitchen.reset();
+        mSmartChips.reset();
         cleanupInternalStateForFinishInput();
     }
 
@@ -982,6 +989,7 @@ public class LatinIME extends InputMethodService implements
                     + ", cs=" + composingSpanStart + ", ce=" + composingSpanEnd);
         }
         mEmojiKitchen.scheduleUpdate();
+        mSmartChips.scheduleUpdate();
 
         // This call happens whether our view is displayed or not, but if it's not then we should
         // not attempt recorrection. This is true even with a hardware keyboard connected: if the
@@ -1422,6 +1430,15 @@ public class LatinIME extends InputMethodService implements
         }
     }
 
+    /** replaces what is before the cursor, e.g. an abbreviation with its snippet */
+    public void replaceTextBeforeCursor(final int length, final String text, final int cursorFromEnd) {
+        mInputLogic.replaceTextBeforeCursor(length, text, cursorFromEnd);
+        mKeyboardSwitcher.updateShiftState(getCurrentAutoCapsState(), getCurrentRecapitalizeState());
+        setNeutralSuggestionStrip();
+        mEmojiKitchen.scheduleUpdate();
+        mSmartChips.scheduleUpdate();
+    }
+
     public EmojiKitchenController getEmojiKitchen() {
         return mEmojiKitchen;
     }
@@ -1485,6 +1502,7 @@ public class LatinIME extends InputMethodService implements
         }
         // not all editors report cursor changes, so also check after our own input
         mEmojiKitchen.scheduleUpdate();
+        mSmartChips.scheduleUpdate();
         if (inputTransaction.didAffectContents()) {
             mSubtypeState.setCurrentSubtypeHasBeenUsed();
         }

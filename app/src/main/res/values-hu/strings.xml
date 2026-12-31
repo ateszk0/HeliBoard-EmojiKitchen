@@ -595,4 +595,14 @@
     <string name="gif_load_failed">Ezt a GIF-et nem sikerült betölteni</string>
     <string name="gif_not_accepted">Ez a szövegmező nem fogad GIF-et</string>
     <string name="gif_not_sent">A GIF-et nem sikerült elküldeni</string>
+    <!-- texts offered for typed abbreviations -->
+    <string name="smart_snippets">Szövegrészletek</string>
+    <string name="smart_snippets_summary">Írj be egy rövidítést, és egész szöveget szúrhatsz be</string>
+    <string name="smart_snippets_help">Írj be egy rövidítést, és a javaslatok mellett megjelenik a hozzá tartozó szöveg. Koppintásra a rövidítés helyére kerül.\n\nBeszúráskor kitöltődnek: {dátum}, {idő}, {nap}, {vágólap}, a {kurzor} pedig azt jelöli, hová kerüljön a kurzor.</string>
+    <string name="smart_snippet_add">Új rövidítés</string>
+    <string name="smart_snippet_edit">Szövegrészlet</string>
+    <string name="smart_snippet_trigger">Rövidítés</string>
+    <string name="smart_snippet_trigger_hint">Legalább 2 karakter, szóköz nélkül</string>
+    <string name="smart_snippet_trigger_used">Ez a rövidítés már foglalt</string>
+    <string name="smart_snippet_text">Szöveg</string>
 </resources>

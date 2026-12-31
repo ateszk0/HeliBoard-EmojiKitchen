@@ -1366,4 +1366,14 @@ New dictionary:
     <string name="gif_load_failed">Could not load this GIF</string>
     <string name="gif_not_accepted">This text field does not accept GIFs</string>
     <string name="gif_not_sent">The GIF could not be sent</string>
+    <!-- texts offered for typed abbreviations -->
+    <string name="smart_snippets">Text snippets</string>
+    <string name="smart_snippets_summary">Type an abbreviation, insert a whole text</string>
+    <string name="smart_snippets_help">Type an abbreviation, and its text appears next to the suggestions. A tap replaces the abbreviation.\n\nThese get filled in when inserting: {date}, {time}, {weekday}, {clipboard}, and {cursor} marks where the cursor goes.</string>
+    <string name="smart_snippet_add">New abbreviation</string>
+    <string name="smart_snippet_edit">Text snippet</string>
+    <string name="smart_snippet_trigger">Abbreviation</string>
+    <string name="smart_snippet_trigger_hint">At least 2 characters, no spaces</string>
+    <string name="smart_snippet_trigger_used">This abbreviation is already used</string>
+    <string name="smart_snippet_text">Text</string>
 </resources>

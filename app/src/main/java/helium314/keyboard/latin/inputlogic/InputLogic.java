@@ -233,6 +233,24 @@ public final class InputLogic {
      * @param event the input event containing the data.
      * @return the complete transaction object
      */
+    /**
+     * Replaces the {@code length} characters before the cursor with {@code text}, and puts the cursor
+     * {@code cursorFromEnd} characters before the end of it.
+     */
+    public void replaceTextBeforeCursor(final int length, final String text, final int cursorFromEnd) {
+        mConnection.beginBatchEdit();
+        if (mWordComposer.isComposingWord()) mConnection.finishComposingText();
+        resetComposingState(true);
+        mConnection.deleteTextBeforeCursor(length);
+        mConnection.commitText(text, 1);
+        if (cursorFromEnd > 0 && mConnection.isCursorPositionKnown()) {
+            final int position = mConnection.getExpectedSelectionStart() - cursorFromEnd;
+            mConnection.setSelection(position, position);
+        }
+        mConnection.endBatchEdit();
+        mSpaceState = SpaceState.NONE;
+    }
+
     public InputTransaction onTextInput(SettingsValues settingsValues, Event event, CapsMode keyboardCapsMode, LatinIME.UIHandler handler) {
         String rawText = event.getTextToCommit().toString();
         InputTransaction inputTransaction = new InputTransaction(settingsValues, event,
