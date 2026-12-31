@@ -61,7 +61,7 @@ class AiRewriteActivity : ComponentActivity() {
     private lateinit var result: TextView
     private lateinit var warning: TextView
     private lateinit var actions: LinearLayout
-    private lateinit var modelName: TextView
+    private lateinit var chooser: Button
     private lateinit var download: Button
     private lateinit var import: Button
     private lateinit var delete: Button
@@ -169,8 +169,8 @@ class AiRewriteActivity : ComponentActivity() {
         }
         result = label(R.id.ai_result, 18f).apply { setTextIsSelectable(true) }
         warning = label(R.id.ai_warning, 14f).apply { setTextColor(Color.rgb(0xd3, 0x2f, 0x2f)) }
-        modelName = label(R.id.ai_model, 12f).apply { alpha = 0.7f }
-        download = button(R.string.ai_download, R.id.ai_download) { openDownloader() }
+        chooser = button(R.string.ai_choose_model, R.id.ai_model) { chooseModel() }.apply { isAllCaps = false }
+        download = button(R.string.ai_choose_model, R.id.ai_download) { openDownloader() }
         import = button(R.string.ai_import, R.id.ai_import) {
             try {
                 picker.launch(arrayOf("*/*"))
@@ -198,7 +198,7 @@ class AiRewriteActivity : ComponentActivity() {
             addView(progress, MATCH_PARENT, WRAP_CONTENT)
             addView(result, MATCH_PARENT, WRAP_CONTENT)
             addView(warning)
-            addView(modelName)
+            addView(chooser, MATCH_PARENT, WRAP_CONTENT)
             addView(download, MATCH_PARENT, WRAP_CONTENT)
             addView(row(import, delete), MATCH_PARENT, WRAP_CONTENT)
         }
@@ -220,27 +220,28 @@ class AiRewriteActivity : ComponentActivity() {
     /** shows the state: which buttons work and what to do next */
     private fun update() {
         val supported = AiRuntime.isSupported()
+        val selected = AiModel.selected(this)
+        val choice = AiModel.Choice.of(selected) // null for the picked file
         val model = AiModel.current(this)
-        val partial = AiModel.partial(this).length()
+        val partial = choice?.let { AiModel.partial(this, it).length() } ?: 0
         val idle = !working && fileTask == 0
         fun View.showIf(show: Boolean) { visibility = if (show) View.VISIBLE else View.GONE }
 
         actions.showIf(supported && model != null && text.isNotEmpty())
         for (action in AiAction.entries)
             findViewById<Button>(action.buttonId).isEnabled = idle && text.length <= AiAction.MAX_CHARACTERS
-        download.showIf(supported && !AiModel.downloaded(this).isFile)
+        chooser.showIf(supported)
+        chooser.isEnabled = idle
+        chooser.text = getString(R.string.ai_model, name(selected), size(model?.length() ?: choice?.size ?: 0))
+        download.showIf(supported && choice != null && model == null)
         download.isEnabled = idle
-        download.text = if (partial > 0) getString(R.string.ai_download_resume, percent(partial))
-            else getString(R.string.ai_download)
+        if (choice != null)
+            download.text = if (partial > 0) getString(R.string.ai_download_resume, percent(partial, choice))
+                else getString(R.string.ai_download, size(choice.size))
         import.showIf(supported)
         import.isEnabled = idle
         delete.showIf(supported && (model != null || partial > 0))
         delete.isEnabled = idle
-        modelName.showIf(model != null)
-        if (model != null)
-            modelName.text = getString(R.string.ai_model,
-                if (model == AiModel.imported(this)) getString(R.string.ai_own_model) else "Qwen3.5 4B",
-                Formatter.formatShortFileSize(this, model.length()))
         progress.showIf(working || fileTask != 0)
         stop.showIf(working)
         result.showIf(answer.isNotEmpty())
@@ -252,7 +253,8 @@ class AiRewriteActivity : ComponentActivity() {
             !supported -> getString(R.string.ai_not_supported)
             fileTask != 0 -> getString(fileTask)
             notice != 0 -> getString(notice)
-            model == null && partial > 0 -> getString(R.string.ai_downloading, percent(partial))
+            model == null && partial > 0 -> getString(R.string.ai_downloading, percent(partial, choice!!))
+            model == null && AiModel.hasAny(this) -> getString(R.string.ai_model_missing)
             model == null -> getString(R.string.ai_no_model)
             text.isEmpty() -> getString(R.string.ai_no_text)
             text.length > AiAction.MAX_CHARACTERS -> getString(R.string.ai_too_long, AiAction.MAX_CHARACTERS)
@@ -270,10 +272,47 @@ class AiRewriteActivity : ComponentActivity() {
         if (problem != 0) warning.setText(problem)
     }
 
-    private fun percent(size: Long) = (size * 100 / AiModel.expected.size).toInt().coerceIn(0, 100)
+    private fun percent(bytes: Long, choice: AiModel.Choice) =
+        (bytes * 100 / choice.expected.size).toInt().coerceIn(0, 100)
+
+    private fun name(id: String) = AiModel.Choice.of(id)?.title ?: getString(R.string.ai_own_model)
+
+    private fun size(bytes: Long) = Formatter.formatShortFileSize(this, bytes)
+
+    private fun chooseModel() {
+        val ids = AiModel.Choice.entries.map { it.id } +
+            listOfNotNull(AiModel.OWN.takeIf { AiModel.imported(this).isFile })
+        val items = ids.map { id ->
+            val choice = AiModel.Choice.of(id)
+            val file = AiModel.file(this, id)
+            val state = if (choice != null && file.isFile) " · " + getString(R.string.ai_model_downloaded) else ""
+            val description = choice?.let { "\n" + getString(it.description) }.orEmpty()
+            name(id) + " · " + size(if (file.isFile) file.length() else choice?.size ?: 0) + state + description
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.ai_choose_model)
+            .setSingleChoiceItems(items.toTypedArray<CharSequence>(), ids.indexOf(AiModel.selected(this))) { dialog, which ->
+                dialog.dismiss()
+                switchTo(ids[which])
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun switchTo(id: String) {
+        if (id == AiModel.selected(this)) return
+        AiRuntime.releaseNow() // the next model needs the memory
+        AiModel.select(this, id)
+        answer = ""
+        status = null
+        notice = 0
+        pollDownload()
+    }
 
     private fun run(action: AiAction) {
+        val selected = AiModel.selected(this)
         val model = AiModel.current(this) ?: return update()
+        AiModel.select(this, selected) // stays with it, even if another one gets downloaded
         working = true
         answer = ""
         status = null
@@ -311,14 +350,18 @@ class AiRewriteActivity : ComponentActivity() {
     }
 
     private fun openDownloader() {
-        val problem = downloadProblem(this)
+        val choice = AiModel.Choice.of(AiModel.selected(this)) ?: return
+        val problem = downloadProblem(this,
+            if (choice == AiModel.Choice.QWEN_4B) MIN_HELPER_VERSION else CHOICES_HELPER_VERSION)
         if (problem != 0) {
             notice = problem
             return update()
         }
         notice = 0
+        AiModel.select(this, choice.id)
         try {
-            downloader.launch(Intent().setClassName(StickerSource.HELPER_PACKAGE, DOWNLOADER))
+            downloader.launch(Intent().setClassName(StickerSource.HELPER_PACKAGE, DOWNLOADER)
+                .putExtra(EXTRA_DOWNLOAD_MODEL, choice.id))
         } catch (e: ActivityNotFoundException) {
             notice = R.string.emoji_kitchen_update_helper
             update()
@@ -326,11 +369,12 @@ class AiRewriteActivity : ComponentActivity() {
     }
 
     private fun confirmDelete() {
+        val id = AiModel.selected(this)
         AlertDialog.Builder(this)
-            .setMessage(R.string.ai_delete_question)
+            .setMessage(getString(R.string.ai_delete_question, name(id)))
             .setPositiveButton(R.string.delete) { _, _ ->
                 AiRuntime.releaseNow()
-                AiModel.delete(this)
+                AiModel.delete(this, id)
                 answer = ""
                 status = null
                 notice = 0
@@ -358,10 +402,11 @@ class AiRewriteActivity : ComponentActivity() {
     /** shows the progress of the helper app, and checks the file once it is complete */
     private fun pollDownload() {
         handler.removeCallbacks(poll)
-        if (AiModel.downloaded(this).isFile) return update()
-        if (fileTask == 0 && AiModel.partial(this).length() >= AiModel.expected.size) {
+        val choice = AiModel.Choice.of(AiModel.selected(this))
+        if (choice == null || AiModel.downloaded(this, choice).isFile) return update()
+        if (fileTask == 0 && AiModel.partial(this, choice).length() >= choice.expected.size) {
             onModelFile(R.string.ai_verifying) {
-                if (AiModel.install(this)) 0 else R.string.ai_download_broken
+                if (AiModel.install(this, choice)) 0 else R.string.ai_download_broken
             }
         } else update()
         handler.postDelayed(poll, POLL_MS)
@@ -375,8 +420,12 @@ class AiRewriteActivity : ComponentActivity() {
         const val RESULT_REPLACE = 1
         const val RESULT_TEXT = "result"
         const val DOWNLOADER = "helium314.keyboard.emojikitchen.helper.ModelDownloadActivity"
+        /** tells the helper which model to download */
+        const val EXTRA_DOWNLOAD_MODEL = "model"
         /** version 1.4 of the helper, which can download the model */
         private const val MIN_HELPER_VERSION = 5
+        /** version 1.6 of the helper, which can download the other models too */
+        private const val CHOICES_HELPER_VERSION = 7
         private const val POLL_MS = 1000L
 
         /** resource describing why the helper app can't download a model, or 0 */

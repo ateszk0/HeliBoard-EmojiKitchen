@@ -20,8 +20,8 @@ android {
         applicationId = "helium314.keyboard.emojikitchen.helper"
         minSdk = 21
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.5" + System.getenv("KITCHEN_BUILD").orEmpty()
+        versionCode = 7
+        versionName = "1.6" + System.getenv("KITCHEN_BUILD").orEmpty()
     }
 
     signingConfigs {

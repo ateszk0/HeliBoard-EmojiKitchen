@@ -26,23 +26,25 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The model file: how the helper app stores it, and picking one's own. */
+/** The model files: how the helper app stores them, choosing between them, and picking one's own. */
 @RunWith(RobolectricTestRunner::class)
 class AiModelTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val content = "GGUF and some more".toByteArray()
     private val state get() = Uri.parse("content://$AUTHORITY/state")
     private val part get() = Uri.parse("content://$AUTHORITY/part")
+    private val directory get() = File(context.noBackupFilesDir, "ai")
+    private val recommended = AiModel.Choice.QWEN_4B
 
     @BeforeTest fun setUp() {
         val hash = MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it) }
-        AiModel.expected = AiModel.Expected(content.size.toLong(), hash)
+        for (choice in AiModel.Choice.entries) choice.expected = AiModel.Expected(content.size.toLong(), hash)
         Robolectric.buildContentProvider(ModelProvider::class.java).create(AUTHORITY)
     }
 
     @AfterTest fun tearDown() {
-        AiModel.expected = AiModel.Expected(AiModel.SIZE, AiModel.SHA256)
-        AiModel.delete(context)
+        for (choice in AiModel.Choice.entries) choice.expected = AiModel.Expected(choice.size, choice.sha256)
+        directory.deleteRecursively()
         ShadowBinder.reset()
     }
 
@@ -88,6 +90,60 @@ class AiModelTest {
         assertEquals(0L to 0, state())
     }
 
+    private fun uri(path: String) = Uri.parse("content://$AUTHORITY/$path")
+
+    @Test fun eachModelHasAPlaceOfItsOwn() {
+        context.contentResolver.openOutputStream(uri("part/qwen9b"), "wt")!!.use { it.write(content) }
+        assertEquals(0L to 0, state()) // the recommended one is not affected
+        context.contentResolver.query(uri("state/qwen9b"), null, null, null, null)!!.use {
+            it.moveToFirst()
+            assertEquals(content.size.toLong(), it.getLong(0))
+            assertEquals("qwen9b", it.getString(it.getColumnIndexOrThrow("model")))
+        }
+        val result = context.contentResolver.call(uri(""), "install", "qwen9b", null)!!
+        assertTrue(result.getBoolean("installed"))
+        assertTrue(AiModel.downloaded(context, AiModel.Choice.QWEN_9B).isFile)
+        assertFalse(AiModel.downloaded(context, recommended).isFile)
+        assertEquals("qwen9b", AiModel.selected(context)) // the only one there
+    }
+
+    @Test fun unknownModelsAreRefused() {
+        assertNull(context.contentResolver.query(uri("state/other"), null, null, null, null))
+        assertFailsWith<Exception> { context.contentResolver.openOutputStream(uri("part/other"), "wt") }
+        assertFailsWith<Exception> { context.contentResolver.openOutputStream(uri("part/qwen9b/x"), "wt") }
+        assertFalse(context.contentResolver.call(uri(""), "install", "other", null)!!.getBoolean("installed"))
+    }
+
+    private fun download(choice: AiModel.Choice) {
+        AiModel.preparePartial(context, choice).writeBytes(content)
+        assertTrue(AiModel.install(context, choice))
+    }
+
+    @Test fun theSelectedModelIsUsed() {
+        assertEquals("llm", AiModel.selected(context))
+        download(recommended)
+        download(AiModel.Choice.NEMOTRON)
+        assertEquals("llm", AiModel.selected(context))
+        AiModel.select(context, "nemotron")
+        assertEquals("nemotron.gguf", AiModel.current(context)!!.name)
+        AiModel.select(context, "qwen9b") // still has to be downloaded
+        assertNull(AiModel.current(context))
+        assertTrue(AiModel.hasAny(context))
+        AiModel.delete(context, "qwen9b")
+        assertEquals("llm", AiModel.selected(context))
+    }
+
+    @Test fun deletingOneModelKeepsTheOthers() {
+        download(recommended)
+        download(AiModel.Choice.QWEN_9B)
+        AiModel.select(context, "llm")
+        AiModel.delete(context, "llm")
+        assertEquals("qwen9b.gguf", AiModel.current(context)!!.name)
+        AiModel.delete(context, "qwen9b")
+        assertFalse(AiModel.hasAny(context))
+        assertNull(AiModel.current(context))
+    }
+
     @Test fun nothingButTheDownloadCanBeWritten() {
         assertFailsWith<Exception> { context.contentResolver.openOutputStream(part, "w") }
         assertFailsWith<Exception> {
@@ -103,7 +159,7 @@ class AiModelTest {
         assertFailsWith<SecurityException> { write(content, "wt") }
         assertFailsWith<SecurityException> { state() }
         assertFailsWith<SecurityException> { install() }
-        assertFalse(AiModel.partial(context).exists())
+        assertFalse(AiModel.partial(context, recommended).exists())
     }
 
     @Test fun anOwnModelIsUsedInstead() {
@@ -118,8 +174,12 @@ class AiModelTest {
         other.writeText("GG")
         assertFalse(AiModel.import(context, Uri.fromFile(other)))
         assertFalse(AiModel.import(context, Uri.parse("file:///nowhere.gguf")))
-        AiModel.delete(context)
-        assertNull(AiModel.current(context))
+        AiModel.select(context, "llm")
+        assertContentEquals(content, AiModel.current(context)!!.readBytes())
+        AiModel.select(context, AiModel.OWN)
+        AiModel.delete(context, AiModel.OWN)
+        assertContentEquals(content, AiModel.current(context)!!.readBytes()) // the downloaded one is still there
+        assertEquals("llm", AiModel.selected(context))
     }
 
     @Test fun instructionsContainExamplesAndTheText() {

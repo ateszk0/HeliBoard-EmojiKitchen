@@ -282,7 +282,7 @@ class DictationTest {
         assertContentEquals(content, SpeechModel.file(context).readBytes())
         assertEquals(0L to 1, state("state/speech"))
         assertNull(AiModel.current(context))
-        assertFalse(File(AiModel.downloaded(context).path).exists())
+        assertFalse(AiModel.downloaded(context, AiModel.Choice.QWEN_4B).exists())
     }
     private companion object {
         const val CHAT = "com.example.chat"

@@ -250,7 +250,7 @@ class DictationActivity : ComponentActivity() {
         if (notice != 0) return show(Stage.NO_MODEL)
         try {
             downloader.launch(Intent().setClassName(StickerSource.HELPER_PACKAGE, AiRewriteActivity.DOWNLOADER)
-                .putExtra(EXTRA_DOWNLOAD_MODEL, "speech"))
+                .putExtra(AiRewriteActivity.EXTRA_DOWNLOAD_MODEL, "speech"))
         } catch (e: ActivityNotFoundException) {
             notice = R.string.emoji_kitchen_update_helper
             show(Stage.NO_MODEL)
@@ -286,8 +286,6 @@ class DictationActivity : ComponentActivity() {
         const val EXTRA_RECEIVER = "receiver"
         const val EXTRA_BACKGROUND = "background"
         const val EXTRA_TEXT_COLOR = "text_color"
-        /** tells the helper app which model to download */
-        const val EXTRA_DOWNLOAD_MODEL = "model"
         const val RESULT_INSERT = 1
         const val RESULT_TEXT = "result"
         /** version 1.5 of the helper, which can download the speech model */

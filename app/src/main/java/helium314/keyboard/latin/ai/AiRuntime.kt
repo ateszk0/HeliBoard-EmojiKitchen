@@ -131,9 +131,10 @@ object AiRuntime {
         val memory = ActivityManager.MemoryInfo()
         (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
         val threads = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 4)
-        // repacked weights answer faster, but need the whole model in memory
+        // repacked weights answer faster, but the whole model then stays in memory, which a big one must not
+        val repack = memory.totalMem >= 10L * 1024 * 1024 * 1024 && file.length() <= memory.totalMem / 3
         val engine = LlamaEngine.load(context.applicationInfo.nativeLibraryDir, file.absolutePath, CONTEXT_SIZE,
-            threads, memory.totalMem >= 10L * 1024 * 1024 * 1024) ?: return null
+            threads, repack) ?: return null
         return object : TextModel {
             override fun generate(messages: List<Message>, maxTokens: Int, listener: TextListener) =
                 engine.generate(messages, maxTokens, listener)

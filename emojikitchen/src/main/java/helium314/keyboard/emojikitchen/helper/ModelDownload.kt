@@ -11,15 +11,23 @@ import java.net.URL
  * stopped. The keyboard checks the hash of the result, so it only uses exactly these files.
  */
 object ModelDownload {
-    /** Qwen3.5 4B (Apache 2.0 license) as packaged by Unsloth, at a fixed revision */
+    /* all at a fixed revision, the sizes must match AiModel.Choice and SpeechModel of the keyboard */
+
+    /** Qwen3.5 4B (Apache 2.0 license) as packaged by Unsloth */
     const val URL = "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/" +
             "e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf"
-    /** must match AiModel.SIZE of the keyboard */
     const val SIZE = 2_740_937_888L
-    /** whisper base fine-tuned for Hungarian (MIT license), at a fixed revision */
+    /** Qwen3.5 9B (Apache 2.0 license) as packaged by Unsloth */
+    const val QWEN_9B_URL = "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/" +
+            "3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf"
+    const val QWEN_9B_SIZE = 5_680_522_464L
+    /** NVIDIA's Nemotron 3.5 Bolt E4B (OpenMDW 1.1 license) as packaged by bartowski */
+    const val NEMOTRON_URL = "https://huggingface.co/bartowski/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF/resolve/" +
+            "7a243bc11b80212594a71d2ecddde5798a43e265/NVIDIA-Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf"
+    const val NEMOTRON_SIZE = 5_162_292_576L
+    /** whisper base fine-tuned for Hungarian (MIT license) */
     const val SPEECH_URL = "https://huggingface.co/sarpba/whisper-base-hungarian-soup-GGML/resolve/" +
             "fa96ceba32cfbe38555c5c720ddcd40d31150ac3/ggml-whisper-base-hungarian-soup-q8_0.bin"
-    /** must match SpeechModel.SIZE of the keyboard */
     const val SPEECH_SIZE = 81_768_585L
 
     private const val MAX_REDIRECTS = 5

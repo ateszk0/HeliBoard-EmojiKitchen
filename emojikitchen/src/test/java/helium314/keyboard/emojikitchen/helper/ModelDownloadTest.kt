@@ -86,11 +86,13 @@ class ModelDownloadTest {
 
     @AfterTest fun tearDown() {
         server.stop(0)
-        DownloadModel.WRITING.url = ModelDownload.URL
-        DownloadModel.WRITING.size = ModelDownload.SIZE
-        DownloadModel.SPEECH.url = ModelDownload.SPEECH_URL
-        DownloadModel.SPEECH.size = ModelDownload.SPEECH_SIZE
+        for ((model, original) in originals) {
+            model.url = original.first
+            model.size = original.second
+        }
     }
+
+    private val originals = DownloadModel.entries.associateWith { it.url to it.size }
 
     private class Target(start: ByteArray = ByteArray(0)) {
         var bytes = ByteArrayOutputStream().apply { write(start) }
@@ -165,8 +167,13 @@ class ModelDownloadTest {
         override fun onCreate() = true
         private fun part() = File(context!!.filesDir, "keyboard.part")
         override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?,
-                           sortOrder: String?): Cursor = MatrixCursor(arrayOf("partial", "installed")).apply {
-            addRow(arrayOf<Any>(part().length(), if (installed != null) 1 else 0))
+                           sortOrder: String?): Cursor {
+            // older keyboards don't say which model they answer for
+            val columns = if (knowsModels) arrayOf("partial", "installed", "model") else arrayOf("partial", "installed")
+            return MatrixCursor(columns).apply {
+                val row = listOf<Any>(part().length(), if (installed != null) 1 else 0, uri.lastPathSegment!!)
+                addRow(row.take(columns.size))
+            }
         }
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
             modes.add(mode)
@@ -186,6 +193,7 @@ class ModelDownloadTest {
 
         companion object {
             var installed: ByteArray? = null
+            var knowsModels = true
             var argument: String? = null
             val modes = mutableListOf<String>()
             val paths = mutableListOf<String>()
@@ -208,6 +216,7 @@ class ModelDownloadTest {
             providers = arrayOf(info)
         })
         FakeKeyboard.installed = null
+        FakeKeyboard.knowsModels = true
         FakeKeyboard.modes.clear()
         FakeKeyboard.paths.clear()
         FakeKeyboard.argument = null
@@ -245,6 +254,36 @@ class ModelDownloadTest {
         assertContentEquals(content, FakeKeyboard.installed)
         assertEquals(listOf("/part/speech"), FakeKeyboard.paths)
         assertEquals("speech", FakeKeyboard.argument)
+    }
+
+    @Test fun theOtherWritingModelsGoToTheirOwnPlaces() {
+        for (model in listOf(DownloadModel.QWEN_9B, DownloadModel.NEMOTRON)) {
+            installKeyboard()
+            ModelDownloadService.state = ModelDownloadService.State(Stage.IDLE)
+            assertEquals(Stage.DONE, runService(model.id))
+            assertContentEquals(content, FakeKeyboard.installed)
+            assertEquals(listOf("/part/${model.id}"), FakeKeyboard.paths)
+            assertEquals(model.id, FakeKeyboard.argument)
+        }
+    }
+
+    @Test fun anOlderKeyboardIsNotGivenTheOtherModels() {
+        installKeyboard()
+        FakeKeyboard.knowsModels = false
+        assertEquals(Stage.FAILED, runService("qwen9b"))
+        assertTrue(FakeKeyboard.modes.isEmpty())
+        assertNull(FakeKeyboard.installed)
+        // but still gets the one it knows
+        ModelDownloadService.state = ModelDownloadService.State(Stage.IDLE)
+        assertEquals(Stage.DONE, runService())
+    }
+
+    @Test fun theAddressesAreFixedRevisions() {
+        for (model in originals.keys) {
+            val (url, size) = originals.getValue(model)
+            assertTrue(Regex("https://huggingface.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/.+").matches(url), url)
+            assertTrue(size > 0)
+        }
     }
 
     @Test fun theServiceTriesAgainAfterABrokenConnection() {

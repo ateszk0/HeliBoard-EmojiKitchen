@@ -113,7 +113,7 @@ class ModelDownloadActivity : Activity() {
         if (packageManager.checkSignatures(packageName, "helium314.keyboard.emojikitchen")
             != PackageManager.SIGNATURE_MATCH) return null
         val uri = android.net.Uri.parse("content://${ModelDownloadService.AUTHORITY}/state${model.path}")
-        contentResolver.query(uri, null, null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) to (it.getInt(1) != 0) else null }
+        model.read(contentResolver.query(uri, null, null, null, null))
     }.getOrNull()
 
     private fun show() {
@@ -138,14 +138,15 @@ class ModelDownloadActivity : Activity() {
             else -> ""
         }
         button.isEnabled = (stored != null && !otherRunning()) || running() || installed
-        button.setText(when {
-            installed -> R.string.model_close
-            running() -> R.string.model_stop
-            bytes > 0 -> R.string.model_resume
-            model == DownloadModel.SPEECH -> R.string.speech_start
-            else -> R.string.model_start
-        })
+        button.text = when {
+            installed -> getString(R.string.model_close)
+            running() -> getString(R.string.model_stop)
+            bytes > 0 -> getString(R.string.model_resume)
+            else -> startLabel()
+        }
     }
+
+    private fun startLabel() = getString(R.string.model_start, Formatter.formatShortFileSize(this, model.size))
 
     private fun onButton() {
         if (running()) {
@@ -167,7 +168,7 @@ class ModelDownloadActivity : Activity() {
         if (!connectivity.isActiveNetworkMetered) return start()
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.model_metered, Formatter.formatShortFileSize(this, model.size - stored.first)))
-            .setPositiveButton(R.string.model_start) { _, _ -> start() }
+            .setPositiveButton(startLabel()) { _, _ -> start() }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }

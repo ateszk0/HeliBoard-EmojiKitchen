@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.latin.ai
 
+import android.app.AlertDialog
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -28,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
@@ -85,12 +87,22 @@ class AiWriterTest {
         AiRuntime.releaseNow()
         AiRuntime.loader = realLoader
         AiRuntime.isSupported = realSupported
-        AiModel.delete(latinIME)
+        File(latinIME.noBackupFilesDir, "ai").deleteRecursively()
     }
 
-    private fun addModel() {
-        AiModel.preparePartial(latinIME)
-        File(AiModel.downloaded(latinIME).path).writeText("GGUF")
+    private fun addModel(choice: AiModel.Choice = AiModel.Choice.QWEN_4B) {
+        AiModel.preparePartial(latinIME, choice)
+        AiModel.downloaded(latinIME, choice).writeText("GGUF")
+    }
+
+    /** opens the list of models and picks one */
+    private fun AiRewriteActivity.pickModel(id: String) {
+        button(R.id.ai_model).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val list = (ShadowDialog.getLatestDialog() as AlertDialog).listView
+        val position = AiModel.Choice.entries.indexOfFirst { it.id == id }
+        list.performItemClick(null, position, position.toLong())
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun type(text: String, selectionStart: Int = text.length, selectionEnd: Int = selectionStart) {
@@ -232,7 +244,7 @@ class AiWriterTest {
     }
 
     @Test fun withoutAModelTheWindowOffersToGetOne() {
-        AiModel.delete(latinIME)
+        File(latinIME.noBackupFilesDir, "ai").deleteRecursively()
         type("egy szöveg")
         val window = open()
         assertFalse(window.button(R.id.ai_fix).shown)
@@ -246,6 +258,36 @@ class AiWriterTest {
         assertNull(shadowOf(window).nextStartedActivityForResult?.intent?.component?.takeIf {
             it.packageName != latinIME.packageName
         })
+    }
+
+    @Test fun theModelCanBeChosen() {
+        addModel(AiModel.Choice.QWEN_9B)
+        val loaded = mutableListOf<String>()
+        AiRuntime.loader = { _, file -> loaded.add(file.name); model }
+        type("egy szöveg")
+        val window = open()
+        assertTrue("Qwen3.5 4B" in window.button(R.id.ai_model).text)
+        window.choose(AiAction.FIX)
+        window.pickModel("qwen9b")
+        assertTrue("Qwen3.5 9B" in window.button(R.id.ai_model).text)
+        assertFalse(window.label(R.id.ai_result).shown) // that was the other model's answer
+        window.choose(AiAction.FIX)
+        assertEquals(listOf("model.gguf", "qwen9b.gguf"), loaded)
+    }
+
+    @Test fun aChosenModelWhichIsMissingCanBeDownloaded() {
+        type("egy szöveg")
+        val window = open()
+        assertFalse(window.button(R.id.ai_download).shown)
+        window.pickModel("nemotron")
+        assertFalse(window.button(R.id.ai_fix).shown)
+        assertTrue(window.button(R.id.ai_download).shown)
+        assertFalse(window.button(R.id.ai_delete).shown)
+        assertEquals(window.getString(R.string.ai_model_missing), window.label(R.id.ai_message).text.toString())
+        window.pickModel("llm")
+        assertTrue(window.button(R.id.ai_fix).shown)
+        assertFalse(window.button(R.id.ai_download).shown)
+        assertEquals("llm", AiModel.selected(latinIME))
     }
 
     @Test fun tooLongTextsAreRefused() {

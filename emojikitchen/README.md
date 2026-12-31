@@ -40,14 +40,23 @@ The AI key of the toolbar rewrites the selected text, or else the whole text of 
 formal, casual or shorter, translate it to English or Hungarian. Nothing changes until you decide: _Replace_ puts it into the field, _Copy_ into the clipboard. The language model runs on the phone, the text does
 not leave it.
 
-- Needs Android 6 or later on a 64 bit ARM processor. The model takes about 3 GB of memory while it is loaded, so
-  phones with 6 GB or more are advisable. An answer takes several seconds, longer on older phones.
-- The model is [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) (Apache 2.0), quantized to Q4_K_M,
-  2.7 GB. The helper app downloads it once, it can be interrupted and continued, and writes it into the keyboard's
-  private storage, which checks size and SHA-256. Alternatively pick your own GGUF file (ChatML models like Qwen, and Gemma).
-- On 30 Hungarian messages (December 2026) no newer small model did better than the default: Gemma 4 E2B and E4B and
-  Nemotron 3.5 Bolt E4B did worse. Qwen3.5 9B (Q4_K_M, 5.7 GB) translates better, but needs about twice the memory,
-  and did not correct or rephrase better.
+- Needs Android 6 or later on a 64 bit ARM processor. The default model takes about 3 GB of memory while it is
+  loaded, so phones with 6 GB or more are advisable, 12 GB for the two bigger ones. An answer takes several seconds,
+  longer on older phones and with a bigger model.
+- The model button of the window switches between the models. The helper app downloads each once, it can be
+  interrupted and continued, and writes it into the keyboard's private storage, which checks size and SHA-256.
+  Deleting removes only the selected model. Alternatively pick your own GGUF file (ChatML models like Qwen, and
+  Gemma).
+
+  | model (Q4_K_M) | size | license | score |
+  |---|---|---|---|
+  | [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF), the default | 2.7 GB | Apache 2.0 | 40 |
+  | [Qwen3.5 9B](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) | 5.7 GB | Apache 2.0 | 41.5 |
+  | [Nemotron 3.5 Bolt E4B](https://huggingface.co/bartowski/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF) | 5.2 GB | OpenMDW 1.1 | 35 |
+
+  The score is of 60 points on 30 Hungarian messages (December 2026, on a computer). 9B translated better than 4B,
+  but did not correct or rephrase better; Nemotron failed at making a text formal. Gemma 4 E2B and E4B scored lower
+  and are not offered.
 - It makes mistakes, in particular when translating into Hungarian. Check the result before sending it. There is a
   warning if a number or a day of the week differs from the original, which does not find other changes.
 - It runs in a separate process (`:ai`), which is freed two minutes after the window was closed, so the keyboard
@@ -92,7 +101,7 @@ from `content://…/gif?url=…`. The helper only contacts `klipy.com` servers, 
 For the models of the writing assistant and of dictation, the helper contacts `huggingface.co` and the file servers it redirects to.
 
 The tab needs version 1.2 or later of the helper app, the GIF search version 1.3 or later, the model download
-version 1.4 or later (1.5 for dictation).
+version 1.4 or later (1.5 for dictation, 1.6 for the bigger models of the writing assistant).
 
 The keyboard's application id differs from upstream HeliBoard, so both can be installed. Use
 _Settings → Advanced → Backup and restore_ to move settings over.

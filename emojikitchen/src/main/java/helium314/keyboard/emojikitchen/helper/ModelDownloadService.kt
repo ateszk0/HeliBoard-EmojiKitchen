@@ -156,9 +156,8 @@ class ModelDownloadService : Service() {
     }
 
     private fun state(client: ContentProviderClient): Pair<Long, Boolean> =
-        client.query(Uri.parse("content://$AUTHORITY/state${model.path}"), null, null, null, null)?.use {
-            if (it.moveToFirst()) it.getLong(0) to (it.getInt(1) != 0) else null
-        } ?: throw IOException("the keyboard does not answer")
+        model.read(client.query(Uri.parse("content://$AUTHORITY/state${model.path}"), null, null, null, null))
+            ?: throw IOException("the keyboard does not answer")
 
     private fun notificationManager() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
