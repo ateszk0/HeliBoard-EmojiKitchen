@@ -9,49 +9,48 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
-import android.view.Gravity
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import kotlin.concurrent.thread
 
 /** Explains what the app does, and allows testing the download. */
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val padding = (16 * resources.displayMetrics.density).toInt()
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
+        val ui = Ui(this)
+        val content = ui.column(14).apply {
             isFocusableInTouchMode = true // so the key field does not open the keyboard right away
-            setPadding(padding, padding, padding, padding)
+            setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(24))
         }
-        fun text(value: CharSequence) = TextView(this).apply {
-            text = value
-            textSize = 16f
-            setPadding(0, 0, 0, padding)
-        }.also { content.addView(it, MATCH_PARENT, WRAP_CONTENT) }
+        fun card(title: Int) = ui.card().also {
+            content.addView(it, ui.matchWidth())
+            it.addView(ui.title(getString(title)), ui.matchWidth())
+        }
+        fun LinearLayout.text(value: CharSequence, secondary: Boolean = false) =
+            ui.text(value, secondary = secondary).also { addView(it, ui.matchWidth()) }
+        fun LinearLayout.button(label: Int, primary: Boolean = false, action: (Button) -> Unit) =
+            ui.button(getString(label), primary, action).also { addView(it, ui.matchWidth()) }
 
-        text(getString(R.string.app_name)).textSize = 22f
-        text(getString(R.string.explanation))
-        text(getString(keyboardStatus()))
-        fun button(label: Int, action: (Button) -> Unit) = Button(this).apply {
-            setText(label)
-            setOnClickListener { action(this) }
-        }.also { content.addView(it, MATCH_PARENT, WRAP_CONTENT) }
+        content.addView(ui.title(getString(R.string.app_name), 22f), ui.matchWidth())
+        val about = ui.card().also { content.addView(it, ui.matchWidth()) }
+        about.addView(ui.title(getString(keyboardStatus()), 15f), ui.matchWidth())
+        about.text(getString(R.string.explanation), true)
+
+        // the models come first, they are what the screen is opened for most often
+        val models = card(R.string.models_title)
+        for (model in DownloadModel.entries)
+            models.button(model.title) {
+                startActivity(Intent(this, ModelDownloadActivity::class.java).putExtra(DownloadModel.EXTRA, model.id))
+            }
 
         // the GIF search needs a key of the user's own
-        text(getString(R.string.gif_title)).apply {
-            textSize = 22f
-            setPadding(0, padding, 0, padding)
-        }
-        text(getString(R.string.gif_explanation))
-        button(R.string.gif_get_key) {
+        val gif = card(R.string.gif_title)
+        gif.text(getString(R.string.gif_explanation), true)
+        gif.button(R.string.gif_get_key) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://partner.klipy.com/api-keys")))
             } catch (e: ActivityNotFoundException) {
@@ -65,15 +64,16 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or
                     InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         }
-        content.addView(field, MATCH_PARENT, WRAP_CONTENT)
-        val status = text("")
+        ui.field(field)
+        gif.addView(field, ui.matchWidth())
+        val status = gif.text("")
         fun showKey() {
             val key = GifStore.key(this)
             status.text = if (key == null) getString(R.string.gif_no_key)
                 else getString(R.string.gif_key_saved, key.takeLast(4))
         }
         showKey()
-        button(R.string.gif_save) { button ->
+        gif.button(R.string.gif_save, true) { button ->
             val entered = field.text.toString().trim()
             if (entered.isNotEmpty()) {
                 if (!Klipy.isKey(entered)) {
@@ -107,18 +107,17 @@ class MainActivity : Activity() {
                 }
             }
         }
-        button(R.string.gif_remove_key) {
+        gif.button(R.string.gif_remove_key) {
             GifStore.setKey(this, null)
             field.text = null
             showKey()
         }
-        text(getString(R.string.sticker_title)).apply {
-            textSize = 22f
-            setPadding(0, padding, 0, padding)
-        }
-        val result = text("")
+
+        val stickers = card(R.string.sticker_title)
+        val result = stickers.text("")
         val image = ImageView(this).apply { adjustViewBounds = true }
-        button(R.string.test) { button ->
+        stickers.addView(image, ui.dp(192), WRAP_CONTENT)
+        stickers.button(R.string.test) { button ->
             button.isEnabled = false
             result.setText(R.string.test_running)
             thread {
@@ -135,23 +134,14 @@ class MainActivity : Activity() {
                 }
             }
         }
-        button(R.string.clear_cache) {
+        stickers.button(R.string.clear_cache) {
             StickerStore.clear(this)
             GifStore.clear(this)
             image.setImageDrawable(null)
             result.setText(R.string.cache_cleared)
         }
-        content.addView(image, (256 * resources.displayMetrics.density).toInt(), WRAP_CONTENT)
 
-        for (model in DownloadModel.entries)
-            button(model.title) {
-                startActivity(Intent(this, ModelDownloadActivity::class.java).putExtra(DownloadModel.EXTRA, model.id))
-            }
-
-        setContentView(ScrollView(this).apply {
-            fitsSystemWindows = true
-            addView(content)
-        })
+        ui.show(ScrollView(this).apply { addView(content) })
     }
 
     private fun keyboardStatus() = when (packageManager.checkSignatures(packageName, "helium314.keyboard.emojikitchen")) {

@@ -95,13 +95,15 @@ class AiWriterTest {
         AiModel.downloaded(latinIME, choice).writeText("GGUF")
     }
 
-    /** opens the list of models and picks one */
+    /** the card of a model on the page with all of them */
+    private fun AiRewriteActivity.card(id: String) = window.decorView.findViewWithTag<View>(id)!!
+
+    /** opens the list of models, picks one and returns */
     private fun AiRewriteActivity.pickModel(id: String) {
         button(R.id.ai_model).performClick()
+        card(id).performClick()
         shadowOf(Looper.getMainLooper()).idle()
-        val list = (ShadowDialog.getLatestDialog() as AlertDialog).listView
-        val position = AiModel.Choice.entries.indexOfFirst { it.id == id }
-        list.performItemClick(null, position, position.toLong())
+        button(R.id.ai_models_back).performClick()
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -249,9 +251,14 @@ class AiWriterTest {
         val window = open()
         assertFalse(window.button(R.id.ai_fix).shown)
         assertTrue(window.button(R.id.ai_download).shown)
-        assertTrue(window.button(R.id.ai_import).shown)
-        assertFalse(window.button(R.id.ai_delete).shown)
+        assertFalse(window.button(R.id.ai_import).shown) // on the page of the models
         assertEquals(window.getString(R.string.ai_no_model), window.label(R.id.ai_message).text.toString())
+        window.button(R.id.ai_model).performClick()
+        assertTrue(window.button(R.id.ai_import).shown)
+        for (choice in AiModel.Choice.entries)
+            assertFalse(window.card(choice.id).findViewById<View>(R.id.ai_delete).shown)
+        window.button(R.id.ai_models_back).performClick()
+        assertFalse(window.button(R.id.ai_import).shown)
         // no helper app in this test
         window.button(R.id.ai_download).performClick()
         assertEquals(window.getString(R.string.emoji_kitchen_no_helper), window.label(R.id.ai_message).text.toString())
@@ -266,10 +273,10 @@ class AiWriterTest {
         AiRuntime.loader = { _, file -> loaded.add(file.name); model }
         type("egy szöveg")
         val window = open()
-        assertTrue("Qwen3.5 4B" in window.button(R.id.ai_model).text)
+        assertTrue("Qwen3.5 4B" in window.button(R.id.ai_model).contentDescription)
         window.choose(AiAction.FIX)
         window.pickModel("qwen9b")
-        assertTrue("Qwen3.5 9B" in window.button(R.id.ai_model).text)
+        assertTrue("Qwen3.5 9B" in window.button(R.id.ai_model).contentDescription)
         assertFalse(window.label(R.id.ai_result).shown) // that was the other model's answer
         window.choose(AiAction.FIX)
         assertEquals(listOf("model.gguf", "qwen9b.gguf"), loaded)
@@ -282,12 +289,34 @@ class AiWriterTest {
         window.pickModel("nemotron")
         assertFalse(window.button(R.id.ai_fix).shown)
         assertTrue(window.button(R.id.ai_download).shown)
-        assertFalse(window.button(R.id.ai_delete).shown)
         assertEquals(window.getString(R.string.ai_model_missing), window.label(R.id.ai_message).text.toString())
         window.pickModel("llm")
         assertTrue(window.button(R.id.ai_fix).shown)
         assertFalse(window.button(R.id.ai_download).shown)
         assertEquals("llm", AiModel.selected(latinIME))
+    }
+
+    @Test fun theModelsPageShowsWhatIsThereAndDeletes() {
+        type("egy szöveg")
+        AiModel.preparePartial(latinIME, AiModel.Choice.NEMOTRON).writeText("GG")
+        val window = open()
+        window.button(R.id.ai_model).performClick()
+        fun shown(id: String, view: Int) = window.card(id).findViewById<View>(view).shown
+        assertTrue(shown("llm", R.id.ai_delete))
+        assertFalse(shown("llm", R.id.ai_get))
+        assertFalse(shown("qwen9b", R.id.ai_delete))
+        assertTrue(shown("qwen9b", R.id.ai_get))
+        assertTrue(shown("nemotron", R.id.ai_delete)) // the unfinished download
+        assertFalse(window.card(AiModel.OWN).shown)
+        window.card("llm").findViewById<View>(R.id.ai_delete).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(AiModel.downloaded(latinIME, AiModel.Choice.QWEN_4B).isFile)
+        assertTrue(shown("llm", R.id.ai_get))
+        window.onBackPressedDispatcher.onBackPressed() // leaves the page, not the assistant
+        assertFalse(window.isFinishing)
+        assertTrue(window.button(R.id.ai_download).shown)
     }
 
     @Test fun tooLongTextsAreRefused() {

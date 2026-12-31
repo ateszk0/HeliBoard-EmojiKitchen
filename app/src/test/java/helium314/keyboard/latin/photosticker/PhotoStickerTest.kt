@@ -2,7 +2,7 @@
 package helium314.keyboard.latin.photosticker
 
 import android.app.Activity
-import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.view.ViewGroup
 import android.view.View
 import android.content.Context
@@ -267,7 +267,7 @@ class PhotoStickerTest {
         assertTrue(activity.send.isEnabled)
         assertNull(photoPicker(activity)) // no other picture asked for
         assertNull(ShadowInputMethodService.committedContent)
-        activity.findViewById<CheckBox>(R.id.photo_sticker_whole).performClick()
+        activity.findViewById<CompoundButton>(R.id.photo_sticker_whole).performClick()
         val sticker = sendAndReceive(activity)
         assertTrue(Color.blue(sticker.getPixel(30, 256)) > 200)
     }

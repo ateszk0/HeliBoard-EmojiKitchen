@@ -118,12 +118,9 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
-    <!-- of the GIF search, which uses the colors of the keyboard theme -->
-    <style name="GifSearchTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+    <!-- of the windows of the extra features: a panel above the app below, in the colors of the keyboard theme -->
+    <style name="PanelTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
-
-    <!-- of dictation, a small window at the bottom of the screen -->
-    <style name="DictationTheme" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
 </resources>

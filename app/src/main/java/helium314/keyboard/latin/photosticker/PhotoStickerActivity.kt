@@ -3,6 +3,7 @@ package helium314.keyboard.latin.photosticker
 
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
@@ -11,29 +12,31 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.Button
-import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.core.graphics.ColorUtils
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.common.ColorType
+import helium314.keyboard.latin.panel.Kind
+import helium314.keyboard.latin.panel.PanelButton
+import helium314.keyboard.latin.panel.PanelColors
+import helium314.keyboard.latin.panel.PanelSheet
+import helium314.keyboard.latin.panel.PanelUi
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.prefs
@@ -61,19 +64,23 @@ class PhotoStickerActivity : ComponentActivity() {
     private var busy = false
     private var generation = 0 // to discard results for an earlier photo
 
+    private lateinit var ui: PanelUi
     private lateinit var message: TextView
+    private lateinit var body: LinearLayout
+    private lateinit var photoArea: FrameLayout
+    private lateinit var controls: ScrollView
     private lateinit var photo: ImageView
     private lateinit var result: ImageView
     private lateinit var progress: ProgressBar
-    private lateinit var outline: CheckBox
-    private lateinit var whole: CheckBox
-    private lateinit var reset: Button
-    private lateinit var send: Button
+    private lateinit var outline: CompoundButton
+    private lateinit var cut: RadioButton
+    private lateinit var whole: RadioButton
+    private lateinit var reset: PanelButton
+    private lateinit var send: PanelButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val target = intent.getStringExtra(EXTRA_TARGET) ?: return finish()
-        enableEdgeToEdge()
         createViews(target)
         update()
         if (savedInstanceState != null) return
@@ -94,46 +101,22 @@ class PhotoStickerActivity : ComponentActivity() {
     private fun pickPhoto() =
         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-
     private fun createViews(target: String) {
-        val colors = Settings.getValues().mColors
-        val textColor = colors.get(ColorType.EMOJI_KEY_TEXT)
+        ui = PanelUi(this, PanelColors.fromTheme(Settings.getValues().mColors))
+        val colors = ui.colors
+        // no outside tap closes this: taps next to the photo are easy, and would lose the selection
+        val sheet = PanelSheet(this, ui, fill = true) {}
 
-        fun label(value: CharSequence, size: Float) = TextView(this).apply {
-            text = value
-            textSize = size
-            setTextColor(textColor)
+        val close = ui.iconButton(R.drawable.ic_panel_close, getString(R.string.dialog_close)).apply {
+            setOnClickListener { finish() }
         }
+        sheet.add(ui.header(getString(R.string.photo_sticker), ui.badge(R.drawable.ic_panel_image), close), 0)
 
-        fun button(text: Int, id: Int, onClick: () -> Unit) = Button(this).apply {
-            this.id = id
-            setText(text)
-            setOnClickListener { onClick() }
-        }
-
-        val header = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            val back = ImageButton(context).apply {
-                setImageResource(R.drawable.ic_arrow_back)
-                setColorFilter(textColor)
-                val ripple = TypedValue()
-                theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
-                setBackgroundResource(ripple.resourceId)
-                contentDescription = getString(R.string.spoken_description_action_previous)
-                setOnClickListener { finish() }
-            }
-            addView(back, dp(48), dp(48))
-            addView(label(getString(R.string.photo_sticker), 18f))
-        }
-        message = label("", 14f).apply {
-            id = R.id.photo_sticker_message
-            gravity = Gravity.CENTER
-            setPadding(dp(16), 0, dp(16), dp(8))
-        }
         photo = ImageView(this).apply {
             id = R.id.photo_sticker_photo
             contentDescription = getString(R.string.photo_sticker_hint)
+            background = ui.shape(colors.surface, 20)
+            clipToOutline = true
         }
         @SuppressLint("ClickableViewAccessibility") // the position of the tap matters
         fun listenForTaps() = photo.setOnTouchListener { _, event ->
@@ -141,67 +124,110 @@ class PhotoStickerActivity : ComponentActivity() {
             true
         }
         listenForTaps()
-        result = ImageView(this).apply {
-            id = R.id.photo_sticker_result
-            setBackgroundColor(0x80808080.toInt())
-        }
-        progress = ProgressBar(this).apply { indeterminateTintList = ColorStateList.valueOf(textColor) }
-        val content = FrameLayout(this).apply {
+        progress = ProgressBar(this).apply { indeterminateTintList = ColorStateList.valueOf(colors.accent) }
+        photoArea = FrameLayout(this).apply {
             addView(photo, MATCH_PARENT, MATCH_PARENT)
-            addView(result, FrameLayout.LayoutParams(dp(128), dp(128), Gravity.BOTTOM or Gravity.END)
-                .apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
             addView(progress, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
         }
-        fun checkBox(text: Int, id: Int) = CheckBox(this).apply {
-            this.id = id
-            setText(text)
-            setTextColor(textColor)
-            buttonTintList = ColorStateList.valueOf(textColor)
+        val below = ui.column()
+        fun addBelow(view: View, gap: Int) = below.addView(view, ui.matchWidth().apply { topMargin = ui.dp(gap) })
+
+        // how the sticker looks, on a background which shows its transparent parts
+        result = ImageView(this).apply {
+            id = R.id.photo_sticker_result
+            // a middle tone, so that the white outline shows with light themes too
+            background = ui.shape(ColorUtils.blendARGB(colors.surface, colors.text, 0.22f), 16, colors.accent)
+            val padding = ui.dp(6)
+            setPadding(padding, padding, padding, padding)
+            contentDescription = getString(R.string.photo_sticker_preview)
         }
-        outline = checkBox(R.string.photo_sticker_outline, R.id.photo_sticker_outline).apply {
+        outline = ui.switch(getString(R.string.photo_sticker_outline)).apply {
+            id = R.id.photo_sticker_outline
             isChecked = prefs().getBoolean(PhotoStickers.PREF_OUTLINE, true)
             setOnCheckedChangeListener { _, checked ->
                 prefs().edit { putBoolean(PhotoStickers.PREF_OUTLINE, checked) }
                 showSticker()
             }
         }
-        whole = checkBox(R.string.photo_sticker_whole, R.id.photo_sticker_whole).apply {
-            setOnCheckedChangeListener { _, _ ->
-                showPreview()
-                update()
-            }
+        message = ui.text("", 13f, colors.muted).apply {
+            id = R.id.photo_sticker_message
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        reset = button(R.string.photo_sticker_reset, R.id.photo_sticker_reset) { selectMiddle() }
-        send = button(R.string.photo_sticker_send, R.id.photo_sticker_send) { sendSticker(target) }
-        val options = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
-            addView(outline)
-            addView(whole)
-        }
-        val buttons = LinearLayout(this).apply {
-            val choose = button(R.string.photo_sticker_other_photo, R.id.photo_sticker_choose) { pickPhoto() }
-            val paste = button(R.string.photo_sticker_paste, R.id.photo_sticker_paste) {
-                PhotoStickers.copiedPicture(context)?.let { load(it) }
-            }
-            paste.visibility = if (PhotoStickers.copiedPicture(context) == null) View.GONE else View.VISIBLE
-            listOf(choose, paste, reset, send).forEach { addView(it, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
-        }
+        addBelow(ui.row(14).apply {
+            addView(result, LinearLayout.LayoutParams(ui.dp(96), ui.dp(96)))
+            addView(ui.column().apply {
+                addView(ui.text(getString(R.string.photo_sticker_preview), 15f, bold = true))
+                addView(message, ui.matchWidth())
+                addView(outline, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        }, 0)
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(colors.get(ColorType.MAIN_BACKGROUND))
-            addView(header, MATCH_PARENT, WRAP_CONTENT)
-            addView(message, MATCH_PARENT, WRAP_CONTENT)
-            addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(options, MATCH_PARENT, WRAP_CONTENT)
-            addView(buttons, MATCH_PARENT, WRAP_CONTENT)
+        cut = ui.segment(getString(R.string.photo_sticker_cut)).apply { id = R.id.photo_sticker_cut }
+        whole = ui.segment(getString(R.string.photo_sticker_whole)).apply { id = R.id.photo_sticker_whole }
+        val segments = RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            background = ui.shape(colors.surface, 26)
+            setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
+            addView(cut, RadioGroup.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(whole, RadioGroup.LayoutParams(0, WRAP_CONTENT, 1f))
+            check(R.id.photo_sticker_cut)
         }
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
+        whole.setOnCheckedChangeListener { _, _ ->
+            showPreview()
+            update()
         }
-        setContentView(root)
+        addBelow(segments, 10)
+
+        fun small(label: Int, icon: Int, id: Int, onClick: () -> Unit) =
+            ui.button(getString(label), icon, Kind.TONAL, 48, 13f).apply {
+                this.id = id
+                setOnClickListener { onClick() }
+            }
+        val choose = small(R.string.photo_sticker_other_photo, R.drawable.ic_panel_image, R.id.photo_sticker_choose) { pickPhoto() }
+        val paste = small(R.string.photo_sticker_paste, R.drawable.ic_panel_paste, R.id.photo_sticker_paste) {
+            PhotoStickers.copiedPicture(this)?.let { load(it) }
+        }
+        paste.visibility = if (PhotoStickers.copiedPicture(this) == null) View.GONE else View.VISIBLE
+        reset = small(R.string.photo_sticker_reset, R.drawable.ic_panel_target, R.id.photo_sticker_reset) { selectMiddle() }
+        addBelow(ui.shareRow(choose, paste, reset), 10)
+
+        send = ui.button(getString(R.string.photo_sticker_send), R.drawable.ic_panel_send, Kind.PRIMARY, 52, 16f).apply {
+            id = R.id.photo_sticker_send
+            setOnClickListener { sendSticker(target) }
+        }
+        addBelow(send, 12)
+
+        controls = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(below)
+        }
+        body = LinearLayout(this).apply {
+            addView(photoArea)
+            addView(controls)
+        }
+        sheet.add(body, 8, 0, 1f)
+        arrange()
+        setContentView(sheet.root)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::body.isInitialized) arrange()
+    }
+
+    /** the photo above what is done with it, or beside it where the screen is wider than high */
+    private fun arrange() {
+        val configuration = resources.configuration
+        val wide = configuration.screenWidthDp > configuration.screenHeightDp
+        body.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        photoArea.layoutParams =
+            LinearLayout.LayoutParams(if (wide) 0 else MATCH_PARENT, if (wide) MATCH_PARENT else 0, 1f)
+        controls.layoutParams =
+            LinearLayout.LayoutParams(if (wide) 0 else MATCH_PARENT, WRAP_CONTENT, if (wide) 1f else 0f).apply {
+                if (wide) marginStart = ui.dp(12) else topMargin = ui.dp(12)
+            }
+        val preview = ui.dp(if (ui.shortScreen) 64 else 96)
+        result.layoutParams = LinearLayout.LayoutParams(preview, preview)
     }
 
     /** shows the state: which buttons work and what to do next */
@@ -210,6 +236,7 @@ class PhotoStickerActivity : ComponentActivity() {
         send.isEnabled = !busy && picture != null && (whole.isChecked || cutOut != null)
         reset.isEnabled = !busy && picture != null && !whole.isChecked
         outline.isEnabled = !whole.isChecked
+        outline.alpha = if (outline.isEnabled) 1f else 0.38f
         val text = notice
             ?: if (picture == null) R.string.photo_sticker_choose_photo
             else if (whole.isChecked) R.string.photo_sticker_whole_hint
@@ -312,7 +339,7 @@ class PhotoStickerActivity : ComponentActivity() {
     private fun showSticker() {
         val selected = selected()
         result.setImageBitmap(selected?.let { StickerComposer.compose(it.first, it.second) })
-        result.visibility = if (selected == null) View.GONE else View.VISIBLE
+        result.visibility = if (selected == null) View.INVISIBLE else View.VISIBLE
     }
 
     private fun sendSticker(target: String) {

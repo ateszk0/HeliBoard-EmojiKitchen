@@ -14,7 +14,7 @@ import helium314.keyboard.latin.FieldReturn
 import helium314.keyboard.latin.FieldText
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.common.ColorType
+import helium314.keyboard.latin.panel.PanelColors
 import helium314.keyboard.latin.settings.Settings
 
 /**
@@ -33,12 +33,10 @@ class AiWriter(private val latinIME: LatinIME, private val fieldReturn: FieldRet
         fieldReturn.cancel()
         // one more than the assistant takes, so it can tell that the text is too long
         val text = FieldText.read(latinIME, AiAction.MAX_CHARACTERS + 1) ?: return
-        val colors = Settings.getValues().mColors
-        latinIME.startActivity(Intent(latinIME, AiRewriteActivity::class.java)
+        val window = PanelColors.fromTheme(Settings.getValues().mColors).putIn(Intent(latinIME, AiRewriteActivity::class.java))
+        latinIME.startActivity(window
             .putExtra(AiRewriteActivity.EXTRA_TEXT, text)
             .putExtra(AiRewriteActivity.EXTRA_RECEIVER, receiver(field, text, ++request))
-            .putExtra(AiRewriteActivity.EXTRA_BACKGROUND, colors.get(ColorType.MAIN_BACKGROUND))
-            .putExtra(AiRewriteActivity.EXTRA_TEXT_COLOR, colors.get(ColorType.EMOJI_KEY_TEXT))
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
     }
 

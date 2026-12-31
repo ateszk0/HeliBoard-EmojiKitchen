@@ -26,6 +26,7 @@
     <string name="gif_rate_limited">Túl sok keresés ezzel a kulccsal, próbáld később (%1$s).</string>
     <string name="gif_network">Nem sikerült elérni a KLIPY-t (%1$s).</string>
     <string name="sticker_title">Emoji Kitchen matricák</string>
+    <string name="models_title">Modellek</string>
     <string name="model_title">AI-írássegéd: Qwen3.5 4B</string>
     <string name="model_explanation">A billentyűzet írássegédje a telefonodon fut. Az ajánlott modell a Qwen3.5 4B (Apache 2.0 licenc). 2,7 GB, és csak egyszer kell letölteni, a huggingface.co-ról. Amit beírsz, sehova nem kerül elküldésre.</string>
     <string name="qwen9b_title">AI-írássegéd: Qwen3.5 9B</string>

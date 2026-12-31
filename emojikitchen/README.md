@@ -18,6 +18,12 @@ In the tab
 Tapping a mashup inserts a transparent 512x512 WebP of at most 100 kB, as `image/webp.wasticker` if the text field
 lists that type, otherwise as `image/webp`. Nothing is loaded if the field does not accept images.
 
+## Look
+
+The windows of the features below are panels at the bottom of the screen, in the colors of the keyboard theme. The
+screens of the helper app look the same: in the theme's colors when the keyboard opens a model download, else in
+those of the system.
+
 ## GIF search
 
 The GIF key of the toolbar opens a search above the keyboard. It shows what is popular on
@@ -37,15 +43,15 @@ The request format follows [KLIPY's Android demo app](https://github.com/KLIPY-c
 ## Writing assistant
 
 The AI key of the toolbar rewrites the selected text, or else the whole text of the field: correct mistakes, make it
-formal, casual or shorter, translate it to English or Hungarian. Nothing changes until you decide: _Replace_ puts it into the field, _Copy_ into the clipboard. The language model runs on the phone, the text does
+formal, casual or shorter, translate it to English or Hungarian. Nothing changes until you decide: _Replace_ puts it into the field, the copy button into the clipboard. The language model runs on the phone, the text does
 not leave it.
 
 - Needs Android 6 or later on a 64 bit ARM processor. The default model takes about 3 GB of memory while it is
   loaded, so phones with 6 GB or more are advisable, 12 GB for the two bigger ones. An answer takes several seconds,
   longer on older phones and with a bigger model.
-- The model button of the window switches between the models. The helper app downloads each once, it can be
-  interrupted and continued, and writes it into the keyboard's private storage, which checks size and SHA-256.
-  Deleting removes only the selected model. Alternatively pick your own GGUF file (ChatML models like Qwen, and
+- The settings button of the window opens the list of models, where one is chosen, downloaded or deleted. The
+  helper app downloads each once, it can be interrupted and continued, and writes it into the keyboard's private
+  storage, which checks size and SHA-256. Alternatively pick your own GGUF file (ChatML models like Qwen, and
   Gemma).
 
   | model (Q4_K_M) | size | license | score |
@@ -73,7 +79,7 @@ check the result before sending.
 
 ## Offline dictation
 
-The dictation key opens a small window which records until a pause and writes down what was said, in Hungarian. The
+The dictation key opens a panel which records until a pause, or until _Done_, and writes down what was said, in Hungarian. The
 recording stays on the phone, and nothing is inserted into password fields.
 
 - The model is [whisper base fine-tuned for Hungarian](https://huggingface.co/sarpba/whisper-base-hungarian-soup)

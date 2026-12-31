@@ -14,30 +14,32 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
+import android.text.TextUtils
 import android.text.format.Formatter
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.Button
-import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.enableEdgeToEdge
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.dictation.DictationActivity
+import helium314.keyboard.latin.dictation.SpeechModel
 import helium314.keyboard.latin.emojikitchen.StickerSource
+import helium314.keyboard.latin.panel.Kind
+import helium314.keyboard.latin.panel.PanelButton
+import helium314.keyboard.latin.panel.PanelColors
+import helium314.keyboard.latin.panel.PanelSheet
+import helium314.keyboard.latin.panel.PanelUi
 import helium314.keyboard.llm.LlamaEngine.Status
 import java.util.concurrent.Executors
-import kotlin.math.roundToInt
 
 /**
  * Rewrites or translates the text of a field with a language model running on the device, and hands the
@@ -47,28 +49,35 @@ class AiRewriteActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private var text = ""
-    private var textColor = Color.BLACK
 
     private var working = false // the model is answering
-    private var fileTask = 0 // resource of the running task on the model file, 0 if none
+    private var fileTask = 0 // resource of the running task on a model file, 0 if none
     private var answer = ""
     private var status: Status? = null
     private var notice = 0 // resource of a message about the last thing which happened, 0 if none
+    private var lastAction: AiAction? = null
     private val poll = Runnable { pollDownload() }
 
+    private lateinit var ui: PanelUi
+    private lateinit var original: View
+    private lateinit var actions: LinearLayout
     private lateinit var message: TextView
     private lateinit var progress: ProgressBar
+    private lateinit var resultCard: LinearLayout
     private lateinit var result: TextView
     private lateinit var warning: TextView
-    private lateinit var actions: LinearLayout
-    private lateinit var chooser: Button
-    private lateinit var download: Button
-    private lateinit var import: Button
-    private lateinit var delete: Button
-    private lateinit var stop: Button
-    private lateinit var copy: Button
-    private lateinit var replace: Button
+    private lateinit var chooser: PanelButton
+    private lateinit var download: PanelButton
+    private lateinit var redo: PanelButton
+    private lateinit var copy: PanelButton
+    private lateinit var bottom: LinearLayout
+    private lateinit var stop: PanelButton
+    private lateinit var replace: PanelButton
+    private lateinit var models: ModelsPage
 
+    private val closeModels = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = showModels(false)
+    }
     private val downloader = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { update() }
     @SuppressLint("InvalidFragmentVersionForActivityResult") // about FragmentActivity, which this is not
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -82,8 +91,9 @@ class AiRewriteActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         text = intent.getStringExtra(EXTRA_TEXT).orEmpty()
-        enableEdgeToEdge()
+        ui = PanelUi(this, PanelColors.of(intent))
         createViews()
+        onBackPressedDispatcher.addCallback(this, closeModels)
         update()
     }
 
@@ -109,112 +119,139 @@ class AiRewriteActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
-
     private fun createViews() {
-        val background = intent.getIntExtra(EXTRA_BACKGROUND, Color.WHITE)
-        textColor = intent.getIntExtra(EXTRA_TEXT_COLOR, Color.BLACK)
+        val colors = ui.colors
+        // a tap outside only closes the window while there is no answer to lose
+        val sheet = PanelSheet(this, ui) { if (!working && answer.isEmpty()) finish() }
 
-        fun label(id: Int, size: Float) = TextView(this).apply {
-            this.id = id
-            textSize = size
-            setTextColor(textColor)
-            setPadding(0, dp(4), 0, dp(4))
+        chooser = ui.iconButton(R.drawable.ic_panel_tune, getString(R.string.ai_choose_model), Kind.TONAL).apply {
+            id = R.id.ai_model
+            setOnClickListener { showModels(true) }
         }
-
-        fun button(label: Int, id: Int, onClick: () -> Unit) = Button(this).apply {
-            this.id = id
-            setText(label)
-            setOnClickListener { onClick() }
+        val close = ui.iconButton(R.drawable.ic_panel_close, getString(R.string.dialog_close)).apply {
+            setOnClickListener { finish() }
         }
+        sheet.add(ui.header(getString(R.string.ai_writer), ui.badge(R.drawable.ic_panel_spark), chooser, close), 0)
 
-        fun row(vararg views: View) = LinearLayout(this).apply {
-            views.forEach { addView(it, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }
-        }
-
-        val header = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            val back = ImageButton(context).apply {
-                setImageResource(R.drawable.ic_arrow_back)
-                setColorFilter(textColor)
-                val ripple = TypedValue()
-                theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
-                setBackgroundResource(ripple.resourceId)
-                contentDescription = getString(R.string.spoken_description_action_previous)
-                setOnClickListener { finish() }
-            }
-            addView(back, dp(48), dp(48))
-            addView(TextView(context).apply {
-                setText(R.string.ai_writer)
-                textSize = 18f
-                setTextColor(textColor)
+        original = ui.column(2).apply {
+            background = ui.shape(colors.surface, 16)
+            setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10))
+            addView(ui.text(getString(R.string.ai_your_text), 12f, colors.muted))
+            addView(ui.text(this@AiRewriteActivity.text, 15f).apply {
+                id = R.id.ai_original
+                maxLines = 4
+                ellipsize = TextUtils.TruncateAt.END
             })
         }
 
-        val original = label(R.id.ai_original, 15f).apply {
-            text = this@AiRewriteActivity.text
-            alpha = 0.7f
-            visibility = if (this@AiRewriteActivity.text.isEmpty()) View.GONE else View.VISIBLE
-        }
-        actions = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        actions = ui.column(8).apply {
             AiAction.entries.chunked(3).forEach { line ->
-                addView(row(*line.map { action -> button(action.label, action.buttonId) { run(action) } }.toTypedArray()))
+                val tiles = line.map { action ->
+                    ui.tile(getString(action.label), getString(action.hint), action.icon, false).apply {
+                        id = action.buttonId
+                        minimumHeight = ui.dp(92)
+                        minHeight = ui.dp(92)
+                        setOnClickListener { run(action) }
+                    }
+                }
+                addView(ui.shareRow(*tiles.toTypedArray()).apply { gravity = Gravity.FILL_VERTICAL }, ui.matchWidth())
             }
         }
-        message = label(R.id.ai_message, 14f)
+
+        message = ui.text("", 13f, colors.muted).apply { id = R.id.ai_message }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             isIndeterminate = true
-            indeterminateTintList = ColorStateList.valueOf(textColor)
+            indeterminateTintList = ColorStateList.valueOf(colors.accent)
         }
-        result = label(R.id.ai_result, 18f).apply { setTextIsSelectable(true) }
-        warning = label(R.id.ai_warning, 14f).apply { setTextColor(Color.rgb(0xd3, 0x2f, 0x2f)) }
-        chooser = button(R.string.ai_choose_model, R.id.ai_model) { chooseModel() }.apply { isAllCaps = false }
-        download = button(R.string.ai_choose_model, R.id.ai_download) { openDownloader() }
-        import = button(R.string.ai_import, R.id.ai_import) {
-            try {
-                picker.launch(arrayOf("*/*"))
-            } catch (e: ActivityNotFoundException) {
-                notice = R.string.ai_import_failed
-                update()
+
+        redo = ui.iconButton(R.drawable.ic_panel_redo, getString(R.string.ai_again)).apply {
+            id = R.id.ai_redo
+            setOnClickListener { lastAction?.let { run(it) } }
+        }
+        copy = ui.iconButton(R.drawable.ic_panel_copy, getString(android.R.string.copy)).apply {
+            id = R.id.ai_copy
+            setOnClickListener {
+                (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+                    .setPrimaryClip(ClipData.newPlainText(getString(R.string.ai_writer), answer))
+                Toast.makeText(this@AiRewriteActivity, R.string.toast_msg_clipboard_copy, Toast.LENGTH_SHORT).show()
             }
         }
-        delete = button(R.string.ai_delete, R.id.ai_delete) { confirmDelete() }
-        stop = button(R.string.ai_stop, R.id.ai_stop) { AiRuntime.stop() }
-        copy = button(android.R.string.copy, R.id.ai_copy) {
-            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-                .setPrimaryClip(ClipData.newPlainText(getString(R.string.ai_writer), answer))
-            Toast.makeText(this, R.string.toast_msg_clipboard_copy, Toast.LENGTH_SHORT).show()
+        result = ui.text("", 18f).apply {
+            id = R.id.ai_result
+            setTextIsSelectable(true)
+            setLineSpacing(0f, 1.25f)
         }
-        replace = button(R.string.ai_replace, R.id.ai_replace) { sendResult() }
+        warning = ui.text("", 14f, if (colors.dark) Color.rgb(0xff, 0xb4, 0xab) else Color.rgb(0xb3, 0x26, 0x1e), true)
+            .apply { id = R.id.ai_warning }
+        resultCard = ui.column(8).apply {
+            background = ui.shape(Color.TRANSPARENT, 20, colors.high, 1)
+            setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(14))
+            addView(ui.row().apply {
+                addView(ui.text(getString(R.string.ai_result_title), 13f, colors.accent, true),
+                    LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                addView(redo)
+                addView(copy)
+            }, ui.matchWidth())
+            addView(result, ui.matchWidth())
+            addView(warning, ui.matchWidth())
+        }
 
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), 0, dp(16), dp(16))
-            addView(label(R.id.ai_privacy, 12f).apply { setText(R.string.ai_privacy); alpha = 0.7f })
-            addView(original)
-            addView(actions, MATCH_PARENT, WRAP_CONTENT)
-            addView(message)
-            addView(progress, MATCH_PARENT, WRAP_CONTENT)
-            addView(result, MATCH_PARENT, WRAP_CONTENT)
-            addView(warning)
-            addView(chooser, MATCH_PARENT, WRAP_CONTENT)
-            addView(download, MATCH_PARENT, WRAP_CONTENT)
-            addView(row(import, delete), MATCH_PARENT, WRAP_CONTENT)
+        download = ui.button("", R.drawable.ic_panel_download, Kind.PRIMARY, 52, 16f).apply {
+            id = R.id.ai_download
+            setOnClickListener { AiModel.Choice.of(AiModel.selected(context))?.let { downloadModel(it) } }
         }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
-            addView(header, MATCH_PARENT, WRAP_CONTENT)
-            addView(ScrollView(context).apply { addView(content) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(row(stop, copy, replace), MATCH_PARENT, WRAP_CONTENT)
+
+        val content = ui.column(10).apply {
+            addView(original, ui.matchWidth())
+            addView(actions, ui.matchWidth())
+            addView(message, ui.matchWidth())
+            addView(progress, ui.matchWidth())
+            addView(resultCard, ui.matchWidth())
+            addView(download, ui.matchWidth())
         }
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
+        sheet.add(ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(content)
+        }, weight = 1f)
+
+        stop = ui.button(getString(R.string.ai_stop), R.drawable.ic_panel_close, Kind.TONAL, 52, 16f).apply {
+            id = R.id.ai_stop
+            setOnClickListener { AiRuntime.stop() }
         }
-        setContentView(root)
+        replace = ui.button(getString(R.string.ai_replace), R.drawable.ic_panel_check, Kind.PRIMARY, 52, 16f).apply {
+            id = R.id.ai_replace
+            setOnClickListener { sendResult() }
+        }
+        bottom = ui.shareRow(stop, replace, gap = 10)
+        sheet.add(bottom)
+
+        models = ModelsPage(this, ui, object : ModelsPage.Actions {
+            override fun close() = showModels(false)
+            override fun select(id: String) = switchTo(id)
+            override fun download(choice: AiModel.Choice) {
+                switchTo(choice.id)
+                downloadModel(choice)
+            }
+            override fun downloadSpeech() = downloadSpeechModel()
+            override fun delete(id: String) = confirmDelete(id)
+            override fun import() {
+                try {
+                    picker.launch(arrayOf("*/*"))
+                } catch (e: ActivityNotFoundException) {
+                    notice = R.string.ai_import_failed
+                    update()
+                }
+            }
+        })
+        models.view.visibility = View.GONE
+        sheet.root.addView(models.view, MATCH_PARENT, MATCH_PARENT)
+        setContentView(sheet.root)
+    }
+
+    private fun showModels(show: Boolean) {
+        models.view.visibility = if (show) View.VISIBLE else View.GONE
+        closeModels.isEnabled = show
+        pollDownload()
     }
 
     /** shows the state: which buttons work and what to do next */
@@ -227,27 +264,30 @@ class AiRewriteActivity : ComponentActivity() {
         val idle = !working && fileTask == 0
         fun View.showIf(show: Boolean) { visibility = if (show) View.VISIBLE else View.GONE }
 
+        original.showIf(text.isNotEmpty())
         actions.showIf(supported && model != null && text.isNotEmpty())
-        for (action in AiAction.entries)
-            findViewById<Button>(action.buttonId).isEnabled = idle && text.length <= AiAction.MAX_CHARACTERS
+        for (action in AiAction.entries) {
+            val tile = findViewById<PanelButton>(action.buttonId)
+            tile.isEnabled = idle && text.length <= AiAction.MAX_CHARACTERS
+            ui.restyleTile(tile, getString(action.label), getString(action.hint), action.icon, action == lastAction)
+        }
         chooser.showIf(supported)
         chooser.isEnabled = idle
-        chooser.text = getString(R.string.ai_model, name(selected), size(model?.length() ?: choice?.size ?: 0))
+        chooser.contentDescription = getString(R.string.ai_model, name(selected), size(model?.length() ?: choice?.size ?: 0))
         download.showIf(supported && choice != null && model == null)
         download.isEnabled = idle
         if (choice != null)
-            download.text = if (partial > 0) getString(R.string.ai_download_resume, percent(partial, choice))
-                else getString(R.string.ai_download, size(choice.size))
-        import.showIf(supported)
-        import.isEnabled = idle
-        delete.showIf(supported && (model != null || partial > 0))
-        delete.isEnabled = idle
+            ui.relabel(download, if (partial > 0) getString(R.string.ai_download_resume, percent(partial, choice))
+                else getString(R.string.ai_download, size(choice.size)), R.drawable.ic_panel_download, Kind.PRIMARY)
         progress.showIf(working || fileTask != 0)
         stop.showIf(working)
-        result.showIf(answer.isNotEmpty())
+        resultCard.showIf(answer.isNotEmpty())
         result.text = answer
+        redo.isEnabled = idle && lastAction != null
         copy.isEnabled = !working && answer.isNotEmpty()
+        replace.showIf(!working && answer.isNotEmpty())
         replace.isEnabled = !working && status == Status.DONE && answer.isNotEmpty()
+        bottom.showIf(working || answer.isNotEmpty())
 
         message.text = when {
             !supported -> getString(R.string.ai_not_supported)
@@ -259,6 +299,7 @@ class AiRewriteActivity : ComponentActivity() {
             text.isEmpty() -> getString(R.string.ai_no_text)
             text.length > AiAction.MAX_CHARACTERS -> getString(R.string.ai_too_long, AiAction.MAX_CHARACTERS)
             status == Status.DONE -> getString(R.string.ai_check_result)
+            answer.isEmpty() -> getString(R.string.ai_privacy)
             else -> ""
         }
         message.showIf(message.text.isNotEmpty())
@@ -270,6 +311,8 @@ class AiRewriteActivity : ComponentActivity() {
         }
         warning.showIf(problem != 0)
         if (problem != 0) warning.setText(problem)
+
+        models.update(supported, selected, idle, message.text.takeIf { fileTask != 0 || notice != 0 })
     }
 
     private fun percent(bytes: Long, choice: AiModel.Choice) =
@@ -278,26 +321,6 @@ class AiRewriteActivity : ComponentActivity() {
     private fun name(id: String) = AiModel.Choice.of(id)?.title ?: getString(R.string.ai_own_model)
 
     private fun size(bytes: Long) = Formatter.formatShortFileSize(this, bytes)
-
-    private fun chooseModel() {
-        val ids = AiModel.Choice.entries.map { it.id } +
-            listOfNotNull(AiModel.OWN.takeIf { AiModel.imported(this).isFile })
-        val items = ids.map { id ->
-            val choice = AiModel.Choice.of(id)
-            val file = AiModel.file(this, id)
-            val state = if (choice != null && file.isFile) " · " + getString(R.string.ai_model_downloaded) else ""
-            val description = choice?.let { "\n" + getString(it.description) }.orEmpty()
-            name(id) + " · " + size(if (file.isFile) file.length() else choice?.size ?: 0) + state + description
-        }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.ai_choose_model)
-            .setSingleChoiceItems(items.toTypedArray<CharSequence>(), ids.indexOf(AiModel.selected(this))) { dialog, which ->
-                dialog.dismiss()
-                switchTo(ids[which])
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
 
     private fun switchTo(id: String) {
         if (id == AiModel.selected(this)) return
@@ -313,6 +336,7 @@ class AiRewriteActivity : ComponentActivity() {
         val selected = AiModel.selected(this)
         val model = AiModel.current(this) ?: return update()
         AiModel.select(this, selected) // stays with it, even if another one gets downloaded
+        lastAction = action
         working = true
         answer = ""
         status = null
@@ -349,8 +373,7 @@ class AiRewriteActivity : ComponentActivity() {
         finish()
     }
 
-    private fun openDownloader() {
-        val choice = AiModel.Choice.of(AiModel.selected(this)) ?: return
+    private fun downloadModel(choice: AiModel.Choice) {
         val problem = downloadProblem(this,
             if (choice == AiModel.Choice.QWEN_4B) MIN_HELPER_VERSION else CHOICES_HELPER_VERSION)
         if (problem != 0) {
@@ -359,22 +382,33 @@ class AiRewriteActivity : ComponentActivity() {
         }
         notice = 0
         AiModel.select(this, choice.id)
+        launchDownloader(choice.id)
+    }
+
+    private fun downloadSpeechModel() {
+        val problem = downloadProblem(this, DictationActivity.MIN_HELPER_VERSION)
+        notice = problem
+        if (problem == 0) launchDownloader("speech") else update()
+    }
+
+    private fun launchDownloader(model: String) {
         try {
-            downloader.launch(Intent().setClassName(StickerSource.HELPER_PACKAGE, DOWNLOADER)
-                .putExtra(EXTRA_DOWNLOAD_MODEL, choice.id))
+            downloader.launch(ui.colors.putIn(Intent().setClassName(StickerSource.HELPER_PACKAGE, DOWNLOADER))
+                .putExtra(EXTRA_DOWNLOAD_MODEL, model))
         } catch (e: ActivityNotFoundException) {
             notice = R.string.emoji_kitchen_update_helper
             update()
         }
     }
 
-    private fun confirmDelete() {
-        val id = AiModel.selected(this)
+    private fun confirmDelete(id: String) {
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.ai_delete_question, name(id)))
             .setPositiveButton(R.string.delete) { _, _ ->
                 AiRuntime.releaseNow()
+                val selected = AiModel.selected(this)
                 AiModel.delete(this, id)
+                if (id != selected) AiModel.select(this, selected)
                 answer = ""
                 status = null
                 notice = 0
@@ -399,24 +433,31 @@ class AiRewriteActivity : ComponentActivity() {
         }
     }
 
-    /** shows the progress of the helper app, and checks the file once it is complete */
+    /** shows the progress of the helper app, and checks a file once it is complete */
     private fun pollDownload() {
         handler.removeCallbacks(poll)
-        val choice = AiModel.Choice.of(AiModel.selected(this))
-        if (choice == null || AiModel.downloaded(this, choice).isFile) return update()
-        if (fileTask == 0 && AiModel.partial(this, choice).length() >= choice.expected.size) {
+        val selected = AiModel.Choice.of(AiModel.selected(this))
+        val complete = AiModel.Choice.entries.firstOrNull {
+            !AiModel.downloaded(this, it).isFile && AiModel.partial(this, it).length() >= it.expected.size
+        }
+        val speechComplete = !SpeechModel.file(this).isFile && SpeechModel.partial(this).length() >= SpeechModel.expected.size
+        if (fileTask == 0 && complete != null) {
             onModelFile(R.string.ai_verifying) {
-                if (AiModel.install(this, choice)) 0 else R.string.ai_download_broken
+                if (AiModel.install(this, complete)) 0 else R.string.ai_download_broken
+            }
+        } else if (fileTask == 0 && speechComplete) {
+            onModelFile(R.string.ai_verifying) {
+                if (SpeechModel.install(this)) 0 else R.string.ai_download_broken
             }
         } else update()
-        handler.postDelayed(poll, POLL_MS)
+        val waiting = models.view.visibility == View.VISIBLE
+            || selected != null && !AiModel.downloaded(this, selected).isFile
+        if (waiting) handler.postDelayed(poll, POLL_MS)
     }
 
     companion object {
         const val EXTRA_TEXT = "text"
         const val EXTRA_RECEIVER = "receiver"
-        const val EXTRA_BACKGROUND = "background"
-        const val EXTRA_TEXT_COLOR = "text_color"
         const val RESULT_REPLACE = 1
         const val RESULT_TEXT = "result"
         const val DOWNLOADER = "helium314.keyboard.emojikitchen.helper.ModelDownloadActivity"

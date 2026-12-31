@@ -11,6 +11,7 @@
     <item name="photo_sticker_choose" type="id" />
     <item name="photo_sticker_whole" type="id" />
     <item name="photo_sticker_paste" type="id" />
+    <item name="photo_sticker_cut" type="id" />
     <item name="clip_sticker_cut" type="id" />
     <item name="clip_sticker_whole" type="id" />
     <item name="ai_fix" type="id" />
@@ -31,6 +32,9 @@
     <item name="ai_stop" type="id" />
     <item name="ai_copy" type="id" />
     <item name="ai_replace" type="id" />
+    <item name="ai_redo" type="id" />
+    <item name="ai_get" type="id" />
+    <item name="ai_models_back" type="id" />
     <item name="dictation_message" type="id"/>
     <item name="dictation_level" type="id"/>
     <item name="dictation_download" type="id"/>

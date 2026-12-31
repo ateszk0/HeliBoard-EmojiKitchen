@@ -13,7 +13,7 @@ import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.FieldReturn
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.common.ColorType
+import helium314.keyboard.latin.panel.PanelColors
 import helium314.keyboard.latin.settings.Settings
 
 /** The dictation key: opens the recording window and inserts what was said. All on the UI thread. */
@@ -26,11 +26,9 @@ class Dictation(private val latinIME: LatinIME, private val fieldReturn: FieldRe
         if (Settings.getValues().mInputAttributes.mIsPasswordField) return toast(R.string.dictation_password)
         if (latinIME.currentInputConnection == null) return
         fieldReturn.cancel()
-        val colors = Settings.getValues().mColors
-        latinIME.startActivity(Intent(latinIME, DictationActivity::class.java)
+        val window = PanelColors.fromTheme(Settings.getValues().mColors).putIn(Intent(latinIME, DictationActivity::class.java))
+        latinIME.startActivity(window
             .putExtra(DictationActivity.EXTRA_RECEIVER, receiver(field, ++request))
-            .putExtra(DictationActivity.EXTRA_BACKGROUND, colors.get(ColorType.MAIN_BACKGROUND))
-            .putExtra(DictationActivity.EXTRA_TEXT_COLOR, colors.get(ColorType.EMOJI_KEY_TEXT))
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
     }
 

@@ -26,6 +26,7 @@
     <string name="gif_rate_limited">Too many searches with this key, try again later (%1$s).</string>
     <string name="gif_network">Could not reach KLIPY (%1$s).</string>
     <string name="sticker_title">Emoji Kitchen stickers</string>
+    <string name="models_title">Models</string>
     <string name="model_title">AI writing assistant: Qwen3.5 4B</string>
     <string name="model_explanation">The writing assistant of the keyboard works on your phone. Qwen3.5 4B (Apache 2.0 license) is the recommended model. It is 2.7 GB and only has to be downloaded once, from huggingface.co. Nothing you type is sent anywhere.</string>
     <string name="qwen9b_title">AI writing assistant: Qwen3.5 9B</string>

@@ -15,8 +15,8 @@ import android.os.Looper
 import android.os.StatFs
 import android.text.format.Formatter
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -42,32 +42,30 @@ class ModelDownloadActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val padding = (16 * resources.displayMetrics.density).toInt()
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(padding, padding, padding, padding)
-        }
-        fun text(value: CharSequence, size: Float) = TextView(this).apply {
-            text = value
-            textSize = size
-            setPadding(0, 0, 0, padding)
-        }.also { content.addView(it, MATCH_PARENT, WRAP_CONTENT) }
+        val ui = Ui(this)
+        title = ui.title("", 21f)
+        explanation = ui.text("", 14f, true)
+        status = ui.text("", 15f).apply { id = R.id.model_status }
+        progress = ui.progress()
+        button = ui.button("", true) { onButton() }.apply { id = R.id.model_button }
 
-        title = text("", 22f)
-        explanation = text("", 16f)
-        status = text("", 16f).apply { id = R.id.model_status }
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-        content.addView(progress, MATCH_PARENT, WRAP_CONTENT)
-        button = Button(this).apply {
-            id = R.id.model_button
-            setOnClickListener { onButton() }
+        val about = ui.card().apply {
+            addView(explanation, ui.matchWidth())
         }
-        content.addView(button, MATCH_PARENT, WRAP_CONTENT)
-
-        setContentView(ScrollView(this).apply {
-            fitsSystemWindows = true
-            addView(content)
-        })
+        val content = ui.column(16).apply {
+            addView(title, ui.matchWidth())
+            addView(about, ui.matchWidth())
+            addView(progress, ui.matchWidth())
+            addView(status, ui.matchWidth())
+        }
+        // the button stays at the bottom, where the thumb is
+        val screen = ui.column(12).apply {
+            setPadding(ui.dp(16), ui.dp(20), ui.dp(16), ui.dp(16))
+            addView(ScrollView(context).apply { addView(content) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(button, ui.matchWidth())
+        }
+        // padding for the system bars goes on a view of its own, which has none
+        ui.show(FrameLayout(this).apply { addView(screen) })
         choose(intent)
     }
 

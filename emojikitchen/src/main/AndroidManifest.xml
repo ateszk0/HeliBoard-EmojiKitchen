@@ -28,7 +28,7 @@
             android:exported="true" />
 
         <activity android:name=".MainActivity"
-                android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+                android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
                 android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -38,7 +38,7 @@
 
         <!-- opened by the keyboard, downloads only after a tap -->
         <activity android:name=".ModelDownloadActivity"
-                android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+                android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
                 android:launchMode="singleTop"
                 android:exported="true" />
 

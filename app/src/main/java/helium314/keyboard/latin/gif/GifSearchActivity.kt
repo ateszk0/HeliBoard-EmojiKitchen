@@ -8,7 +8,6 @@ import android.graphics.ImageDecoder
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -17,27 +16,22 @@ import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.util.LruCache
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
-import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.enableEdgeToEdge
-import androidx.core.graphics.ColorUtils
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
@@ -45,8 +39,12 @@ import helium314.keyboard.event.HapticEvent
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.emojikitchen.StickerSource
+import helium314.keyboard.latin.panel.Kind
+import helium314.keyboard.latin.panel.PanelButton
+import helium314.keyboard.latin.panel.PanelColors
+import helium314.keyboard.latin.panel.PanelSheet
+import helium314.keyboard.latin.panel.PanelUi
 import helium314.keyboard.latin.settings.Settings
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
@@ -65,18 +63,19 @@ class GifSearchActivity : ComponentActivity() {
     private val adapter = GifAdapter()
     private val typed = Runnable { search(field.text.toString().trim()) }
 
-    private lateinit var root: FrameLayout
+    private lateinit var ui: PanelUi
+    private lateinit var sheet: PanelSheet
     private lateinit var header: View
+    private lateinit var searchIcon: View
+    private lateinit var back: View
     private lateinit var content: FrameLayout
-    private lateinit var searchRow: View
     private lateinit var grid: RecyclerView
     private lateinit var gridLayout: StaggeredGridLayoutManager
     private lateinit var progress: ProgressBar
     private lateinit var message: TextView
-    private lateinit var action: Button
+    private lateinit var action: PanelButton
     private lateinit var field: EditText
 
-    private var textColor = 0
     private var query: String? = null
     @Volatile private var generation = 0 // to discard results of an earlier search
     private var page = 0
@@ -87,7 +86,6 @@ class GifSearchActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val target = intent.getStringExtra(EXTRA_TARGET) ?: return finish()
-        enableEdgeToEdge()
         createViews()
         adapter.target = target
         search("")
@@ -106,63 +104,33 @@ class GifSearchActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         gridLayout.spanCount = columns()
         adapter.notifyDataSetChanged()
+        fitTitle()
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    private fun columns() = (resources.displayMetrics.widthPixels / dp(120)).coerceIn(2, 6)
+    /** the width of the results, the panel has some padding around them */
+    private fun resultsWidth() = resources.displayMetrics.widthPixels - dp(32)
+
+    private fun columns() = (resultsWidth() / dp(112)).coerceIn(2, 6)
 
     private fun createViews() {
-        val colors = Settings.getValues().mColors
-        textColor = colors.get(ColorType.EMOJI_KEY_TEXT)
-        val fieldTextColor = colors.get(ColorType.EMOJI_SEARCH_TEXT)
+        ui = PanelUi(this, PanelColors.fromTheme(Settings.getValues().mColors))
+        val colors = ui.colors
+        sheet = PanelSheet(this, ui) { finish() } // a tap outside of the search closes it
 
-        fun iconButton(icon: Int, color: Int, description: Int, onClick: () -> Unit) = ImageButton(this).apply {
-            setImageResource(icon)
-            setColorFilter(color)
-            val ripple = TypedValue()
-            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
-            setBackgroundResource(ripple.resourceId)
-            contentDescription = getString(description)
-            setOnClickListener { onClick() }
+        val close = ui.iconButton(R.drawable.ic_panel_close, getString(R.string.dialog_close)).apply {
+            setOnClickListener { finish() }
         }
-
-        fun label(value: CharSequence, size: Float) = TextView(this).apply {
-            text = value
-            textSize = size
-            setTextColor(textColor)
-        }
-
-        root = FrameLayout(this).apply {
-            setBackgroundColor(0x80000000.toInt())
-            setOnClickListener { finish() } // a tap outside of the search closes it
-        }
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(colors.get(ColorType.MAIN_BACKGROUND))
-            isClickable = true
-        }
-        root.addView(panel, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
-
-        header = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(iconButton(R.drawable.ic_arrow_back, textColor, R.string.spoken_description_action_previous) { finish() },
-                dp(48), dp(40))
-            addView(label(getString(R.string.gif), 18f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            // KLIPY requires to be named
-            addView(label(getString(R.string.gif_powered_by), 12f).apply {
-                alpha = 0.7f
-                setPadding(0, 0, dp(12), 0)
-            })
-        }
-        panel.addView(header, MATCH_PARENT, WRAP_CONTENT)
+        // KLIPY requires to be named
+        header = ui.header(getString(R.string.gif), null, ui.text(getString(R.string.gif_powered_by), 12f, colors.muted), close)
+        sheet.add(header, 0)
 
         gridLayout = StaggeredGridLayoutManager(columns(), StaggeredGridLayoutManager.VERTICAL)
         grid = RecyclerView(this).apply {
             id = R.id.gif_grid
             layoutManager = gridLayout
             adapter = this@GifSearchActivity.adapter
-            setPadding(dp(2), 0, dp(2), 0)
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     if (!hasNext || loading || dy <= 0) return
@@ -171,30 +139,35 @@ class GifSearchActivity : ComponentActivity() {
                 }
             })
         }
-        progress = ProgressBar(this).apply { indeterminateTintList = ColorStateList.valueOf(textColor) }
-        message = label("", 15f).apply {
+        progress = ProgressBar(this).apply { indeterminateTintList = ColorStateList.valueOf(colors.accent) }
+        message = ui.text("", 15f).apply {
             id = R.id.gif_message
             gravity = Gravity.CENTER
-            setPadding(dp(16), 0, dp(16), dp(4))
+            setPadding(dp(16), 0, dp(16), dp(10))
         }
-        action = Button(this).apply { id = R.id.gif_action }
+        action = ui.button("", 0, Kind.PRIMARY, 48).apply { id = R.id.gif_action }
         content = FrameLayout(this).apply {
             addView(grid, MATCH_PARENT, MATCH_PARENT)
-            addView(LinearLayout(context).apply {
+            val notice = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 addView(progress, WRAP_CONTENT, WRAP_CONTENT)
                 addView(message, WRAP_CONTENT, WRAP_CONTENT)
                 addView(action, WRAP_CONTENT, WRAP_CONTENT)
+            }
+            // scrolls where there is hardly any room, so that the button can still be reached
+            addView(ScrollView(context).apply {
+                isVerticalScrollBarEnabled = false
+                addView(notice)
             }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
         }
-        panel.addView(content, MATCH_PARENT, dp(280))
+        sheet.add(content, 4, dp(280))
 
         field = EditText(this).apply {
             id = R.id.gif_field
             background = null
-            setTextColor(fieldTextColor)
-            setHintTextColor(ColorUtils.setAlphaComponent(fieldTextColor, 0x99))
+            setTextColor(colors.text)
+            setHintTextColor(colors.muted)
             setHint(R.string.gif_search_hint)
             textSize = 16f
             isSingleLine = true
@@ -207,7 +180,9 @@ class GifSearchActivity : ComponentActivity() {
                 true
             }
         }
-        val clear = iconButton(R.drawable.ic_close, fieldTextColor, android.R.string.cancel) { field.text.clear() }
+        val clear = ui.iconButton(R.drawable.ic_panel_close, getString(android.R.string.cancel)).apply {
+            setOnClickListener { field.text.clear() }
+        }
         clear.isVisible = false
         field.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -219,38 +194,46 @@ class GifSearchActivity : ComponentActivity() {
                 if (s.trim().length != 1) handler.postDelayed(typed, TYPING_PAUSE_MS)
             }
         })
-        searchRow = LinearLayout(this).apply {
+        searchIcon = ImageView(this).apply {
+            setImageResource(R.drawable.sym_keyboard_search_lxx)
+            setColorFilter(colors.muted)
+        }
+        // takes the place of the icon where the title with its close button is left out
+        back = ui.iconButton(R.drawable.ic_panel_back, getString(R.string.dialog_close)).apply {
+            setOnClickListener { finish() }
+        }
+        val searchRow = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            background = GradientDrawable().apply {
-                setColor(colors.get(ColorType.EMOJI_SEARCH_BACKGROUND))
-                cornerRadius = dp(20).toFloat()
-            }
-            addView(ImageView(context).apply {
-                setImageResource(R.drawable.sym_keyboard_search_lxx)
-                setColorFilter(fieldTextColor)
-            }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginStart = dp(12) })
+            background = ui.shape(colors.surface, 26)
+            addView(searchIcon, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginStart = dp(16) })
+            addView(back)
             addView(field, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
-            addView(clear, dp(40), dp(40))
+            addView(clear, dp(44), dp(44))
         }
-        panel.addView(searchRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)).apply {
-            setMargins(dp(8), dp(4), dp(8), dp(6))
-        })
+        sheet.add(searchRow, 10, dp(52))
 
-        // keep clear of status bar, navigation bar and keyboard
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-                    or WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        root.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> view.post { fitResults() } }
-        setContentView(root)
+        sheet.root.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> view.post { fitResults() } }
+        fitTitle()
+        setContentView(sheet.root)
+    }
+
+    /** next to a keyboard on a phone held sideways there is room for the results and the search field only */
+    private fun fitTitle() {
+        header.isVisible = !ui.shortScreen
+        searchIcon.isVisible = !ui.shortScreen
+        back.isVisible = ui.shortScreen
     }
 
     /** gives the results as much of the space above the keyboard as there is, within reason */
     private fun fitResults() {
-        val available = root.height - root.paddingTop - root.paddingBottom - header.height - searchRow.height - dp(10)
-        val height = available.coerceIn(dp(96), dp(360))
+        val margins = sheet.panel.layoutParams as ViewGroup.MarginLayoutParams
+        // not the height of the panel minus that of the results: the panel never is higher than the screen
+        val rest = sheet.panel.paddingTop + sheet.panel.paddingBottom + sheet.panel.children.filter { it.isVisible }.sumOf {
+            val params = it.layoutParams as ViewGroup.MarginLayoutParams
+            params.topMargin + params.bottomMargin + if (it === content) 0 else it.height
+        }
+        val available = sheet.root.height - margins.topMargin - margins.bottomMargin - rest
+        val height = available.coerceIn(dp(48), dp(360))
         if (content.layoutParams.height == height) return
         content.layoutParams = content.layoutParams.apply { this.height = height }
     }
@@ -302,7 +285,7 @@ class GifSearchActivity : ComponentActivity() {
         message.isVisible = text != null
         if (text != null) message.setText(text)
         action.isVisible = button != null
-        if (button != null) action.setText(button)
+        if (button != null) ui.relabel(action, getString(button), 0, Kind.PRIMARY)
         action.setOnClickListener { onClick() }
     }
 
@@ -335,7 +318,8 @@ class GifSearchActivity : ComponentActivity() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): GifViewHolder {
             val image = ImageView(parent.context).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                setBackgroundColor(ColorUtils.setAlphaComponent(textColor, 0x1f)) // shown while loading
+                background = ui.shape(ui.colors.surface, 12) // shown while loading
+                clipToOutline = true
             }
             val spinner = ProgressBar(parent.context).apply { indeterminateTintList = ColorStateList.valueOf(-1) }
             val frame = FrameLayout(parent.context).apply {
@@ -350,7 +334,7 @@ class GifSearchActivity : ComponentActivity() {
             val gif = gifs[position]
             // as high as needed to show all of it, but no extreme shapes
             val ratio = if (gif.width > 0 && gif.height > 0) (gif.height.toFloat() / gif.width).coerceIn(0.5f, 1.8f) else 1f
-            val width = (resources.displayMetrics.widthPixels - dp(4)) / gridLayout.spanCount
+            val width = resultsWidth() / gridLayout.spanCount
             holder.frame.layoutParams = StaggeredGridLayoutManager.LayoutParams(MATCH_PARENT, (width * ratio).toInt())
                 .apply { setMargins(dp(2), dp(2), dp(2), dp(2)) }
             holder.spinner.isVisible = false

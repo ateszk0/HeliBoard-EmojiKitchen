@@ -97,24 +97,24 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             android:windowSoftInputMode="adjustResize|stateAlwaysVisible" android:configChanges="orientation|screenSize"/>
 
         <activity android:name="helium314.keyboard.latin.gif.GifSearchActivity" android:exported="false"
-            android:theme="@style/GifSearchTheme" android:excludeFromRecents="true" android:noHistory="true"
+            android:theme="@style/PanelTheme" android:excludeFromRecents="true" android:noHistory="true"
             android:windowSoftInputMode="adjustResize|stateAlwaysVisible" android:configChanges="orientation|screenSize"/>
 
         <!-- not noHistory: the photo picker of the system opens on top of it -->
         <activity android:name="helium314.keyboard.latin.photosticker.PhotoStickerActivity" android:exported="false"
-            android:theme="@style/GifSearchTheme" android:excludeFromRecents="true"
+            android:theme="@style/PanelTheme" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
 
         <!-- The writing assistant runs in a process of its own, as its model needs a lot of memory -->
         <activity android:name="helium314.keyboard.latin.ai.AiRewriteActivity" android:exported="false"
             android:process=":ai"
-            android:theme="@style/GifSearchTheme" android:excludeFromRecents="true"
+            android:theme="@style/PanelTheme" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"/>
 
         <!-- records and transcribes, in the process of the models -->
         <activity android:name="helium314.keyboard.latin.dictation.DictationActivity" android:exported="false"
             android:process=":ai"
-            android:theme="@style/DictationTheme" android:excludeFromRecents="true"
+            android:theme="@style/PanelTheme" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"/>
 
         <!-- Exported for the helper app, which downloads the models. Every request checks that the caller is
