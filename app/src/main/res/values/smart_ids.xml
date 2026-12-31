@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="smart_chip" type="id" />
+    <item name="smart_clip_chip" type="id" />
 </resources>

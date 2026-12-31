@@ -1376,4 +1376,6 @@ New dictionary:
     <string name="smart_snippet_trigger_hint">At least 2 characters, no spaces</string>
     <string name="smart_snippet_trigger_used">This abbreviation is already used</string>
     <string name="smart_snippet_text">Text</string>
+    <string name="smart_clipboard">Smart clipboard</string>
+    <string name="smart_clipboard_summary">Offers codes, phone numbers, links and addresses found in the copied text on their own</string>
 </resources>

@@ -605,4 +605,6 @@
     <string name="smart_snippet_trigger_hint">Legalább 2 karakter, szóköz nélkül</string>
     <string name="smart_snippet_trigger_used">Ez a rövidítés már foglalt</string>
     <string name="smart_snippet_text">Szöveg</string>
+    <string name="smart_clipboard">Okos vágólap</string>
+    <string name="smart_clipboard_summary">A kimásolt szövegben talált kódot, telefonszámot, linket és címet külön is felajánlja</string>
 </resources>

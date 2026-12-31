@@ -12,7 +12,12 @@ import android.text.InputType
 import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
+import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.view.inputmethod.EditorInfo
 import androidx.core.view.inputmethod.InputContentInfoCompat
 import androidx.core.view.isGone
@@ -30,6 +35,8 @@ import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.databinding.ClipboardSuggestionBinding
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.smart.ClipEntities
+import helium314.keyboard.latin.smart.ClipEntity
 import helium314.keyboard.latin.utils.InputTypeUtils
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.ToolbarKey
@@ -196,6 +203,18 @@ class ClipboardHistoryManager(
         val timeStamp = ClipboardManagerCompat.getClipTimestamp(clipData)
         if (System.currentTimeMillis() - timeStamp > RECENT_TIME_MILLIS) return null
         val content = clipItem.coerceToText(latinIME)
+        val inputType = editorInfo?.inputType ?: InputType.TYPE_NULL
+        // parts of the copied text which can be inserted on their own, never of sensitive content
+        var entities = if (hasText && latinIME.mSettings.current.mSmartClipboard && !isClipSensitive(inputType))
+            ClipEntities.find(content).filterNot { it.value == content.trim().toString() }
+        else emptyList()
+        // in a field for numbers only numbers help, and the whole text only if it is one
+        var offerWholeContent = true
+        if (InputTypeUtils.isNumberInputType(inputType)) {
+            entities = entities.filter { it.type.isNumber }
+            offerWholeContent = !hasText || content.isValidNumber()
+            if (!offerWholeContent && entities.isEmpty()) return null
+        }
 
         // create the view
         val binding = ClipboardSuggestionBinding.inflate(LayoutInflater.from(latinIME), parent, false)
@@ -203,10 +222,8 @@ class ClipboardHistoryManager(
         val clipIcon = KeyboardIconsSet.instance.getIconDrawable(ToolbarKey.PASTE.name.lowercase())
         clipIcon?.setBounds(0, 0, textView.lineHeight, textView.lineHeight) // scale the icon to the text
         textView.setCompoundDrawablesRelative(clipIcon, null, null, null)
-        val inputType = editorInfo?.inputType ?: InputType.TYPE_NULL
         if (hasText) {
             if (TextUtils.isEmpty(content)) return null
-            if (InputTypeUtils.isNumberInputType(inputType) && !content.isValidNumber()) return null
             val shortenedContent = content.take(200) // for display only
             KeyboardTypeface.applyToTextView(textView)
             textView.text = (if (isClipSensitive(inputType)) "*".repeat(shortenedContent.length) else shortenedContent)
@@ -250,8 +267,58 @@ class ClipboardHistoryManager(
         colors.setColor(closeButton, ColorType.REMOVE_SUGGESTION_ICON)
         colors.setBackground(binding.root, ColorType.CLIPBOARD_SUGGESTION_BACKGROUND)
 
+        if (entities.isNotEmpty())
+            addEntityChips(binding, entities, offerWholeContent)
+
         clipboardSuggestionView = binding.root
         return clipboardSuggestionView
+    }
+
+    /** puts a chip for each of [entities] before the whole text, all of it scrollable */
+    private fun addEntityChips(binding: ClipboardSuggestionBinding, entities: List<ClipEntity>, offerWholeContent: Boolean) {
+        val root = binding.root as ViewGroup
+        val density = latinIME.resources.displayMetrics.density
+        val screenWidth = latinIME.resources.displayMetrics.widthPixels
+        val colors = latinIME.mSettings.current.mColors
+        val row = LinearLayout(root.context)
+        entities.forEach { entity ->
+            val chip = TextView(root.context).apply {
+                id = R.id.smart_clip_chip
+                val shown = if (entity.type == ClipEntity.Type.LINK)
+                    entity.value.substringAfter("://").removePrefix("www.") else entity.value
+                text = "${entity.type.symbol} $shown"
+                isSingleLine = true
+                ellipsize = TextUtils.TruncateAt.END
+                maxWidth = (screenWidth * 0.45f).toInt()
+                gravity = Gravity.CENTER
+                textSize = 14f
+                setPadding((10 * density).toInt(), 0, (10 * density).toInt(), 0)
+                setTextColor(colors.get(ColorType.KEY_TEXT))
+                setBackgroundResource(R.drawable.clipboard_suggestion_background)
+                colors.setBackground(this, ColorType.CLIPBOARD_SUGGESTION_BACKGROUND)
+                setOnClickListener {
+                    // the suggestion stays, so several parts can be inserted one after the other
+                    AudioAndHapticFeedbackManager.getInstance()
+                        .performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, it, HapticEvent.KEY_PRESS)
+                    latinIME.onTextInput(entity.value)
+                }
+            }
+            row.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.MATCH_PARENT).apply { setMargins(0, (5 * density).toInt(), (4 * density).toInt(), (5 * density).toInt()) })
+        }
+        val image = binding.clipboardSuggestionImage
+        root.removeView(binding.clipboardSuggestionText)
+        root.removeView(image)
+        if (offerWholeContent) {
+            binding.clipboardSuggestionText.maxWidth = screenWidth / 2
+            row.addView(binding.clipboardSuggestionText, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT)
+        }
+        val scroll = HorizontalScrollView(root.context).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(row, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
+        root.addView(scroll, 0, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        root.layoutParams = root.layoutParams?.apply { width = ViewGroup.LayoutParams.MATCH_PARENT }
     }
 
     private fun removeClipboardSuggestion() {
