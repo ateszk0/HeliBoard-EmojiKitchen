@@ -135,7 +135,8 @@ whisper.cpp sources. Set `LLAMA_CPP_DIR` and `WHISPER_CPP_DIR` to use unpacked c
 ## Automated builds and updates
 
 The workflow _Emoji Kitchen APKs_ tests and builds both apps with the newest list of combinations and publishes them
-as a release. It runs on every push, on demand, and weekly if it is on the default branch. To set it up:
+as a release. It runs on every push, on demand, and weekly if it is on the default branch. The weekly run builds
+nothing while that branch lacks code of the last release, so a release never goes back to older code. To set it up:
 
 1. Add these secrets in _Settings → Secrets and variables → Actions_ of the repository. Keep the key itself private,
    whoever has it can make updates which your phone accepts.

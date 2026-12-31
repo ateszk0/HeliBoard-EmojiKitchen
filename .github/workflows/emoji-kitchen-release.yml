@@ -67,11 +67,19 @@ jobs:
         run: |
           state="commit $GITHUB_SHA, list $(sha256sum emojikitchen/src/main/assets/combinations.bin | cut -c1-16)"
           echo "state=$state" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && gh release view --json body --jq .body 2>/dev/null | grep -qF "$state"; then
-            echo "build=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "build=true" >> "$GITHUB_OUTPUT"
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            # the weekly build runs on main: it must not replace the last release with one of older code
+            released=$(gh release view --json targetCommitish --jq .targetCommitish 2>/dev/null || true)
+            position=$(gh api "repos/$GH_REPO/compare/$released...$GITHUB_SHA" --jq .status 2>/dev/null || true)
+            if gh release view --json body --jq .body 2>/dev/null | grep -qF "$state"; then
+              build=false
+            elif [ "$position" = behind ] || [ "$position" = diverged ]; then
+              echo "::warning::Nothing built: this branch lacks code of the last release, update it to get the weekly builds"
+              build=false
+            fi
           fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v5
         if: steps.news.outputs.build == 'true'
