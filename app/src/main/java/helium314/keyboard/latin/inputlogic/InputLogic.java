@@ -251,6 +251,21 @@ public final class InputLogic {
         mSpaceState = SpaceState.NONE;
     }
 
+    /**
+     * Replaces {@code before} characters before and {@code after} characters after the cursor, or the
+     * selected text if both are 0.
+     */
+    public void replaceTextAroundCursor(final int before, final int after, final String text) {
+        mConnection.beginBatchEdit();
+        if (mWordComposer.isComposingWord()) mConnection.finishComposingText();
+        resetComposingState(true);
+        if (before > 0) mConnection.deleteTextBeforeCursor(before);
+        if (after > 0) mConnection.deleteTextAfterCursor(after);
+        mConnection.commitText(text, 1);
+        mConnection.endBatchEdit();
+        mSpaceState = SpaceState.NONE;
+    }
+
     public InputTransaction onTextInput(SettingsValues settingsValues, Event event, CapsMode keyboardCapsMode, LatinIME.UIHandler handler) {
         String rawText = event.getTextToCommit().toString();
         InputTransaction inputTransaction = new InputTransaction(settingsValues, event,
@@ -875,6 +890,9 @@ public final class InputLogic {
             case KeyCode.PHOTO_STICKER:
                 commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
                 mLatinIME.launchPhotoSticker();
+                break;
+            case KeyCode.AI_WRITER:
+                mLatinIME.launchAiWriter();
                 break;
             case KeyCode.SEND_INTENT_ONE, KeyCode.SEND_INTENT_TWO, KeyCode.SEND_INTENT_THREE:
                 IntentUtils.handleSendIntentKey(mLatinIME, event.getKeyCode());

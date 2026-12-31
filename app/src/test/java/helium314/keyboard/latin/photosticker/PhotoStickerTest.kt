@@ -301,7 +301,7 @@ class PhotoStickerTest {
         prefs.edit { putString(Settings.PREF_TOOLBAR_KEYS, "SETTINGS:true|GIF:true|UNDO:false") }
         upgradeToolbarPrefs(prefs)
         val keys = prefs.getString(Settings.PREF_TOOLBAR_KEYS, "")!!
-        assertTrue(keys.startsWith("SETTINGS:true|GIF:true|PHOTO_STICKER:true|UNDO:false"), keys)
+        assertTrue(keys.startsWith("SETTINGS:true|GIF:true|PHOTO_STICKER:true|AI_WRITER:true|UNDO:false"), keys)
     }
 
     @Test fun maskIsCleanedUp() {

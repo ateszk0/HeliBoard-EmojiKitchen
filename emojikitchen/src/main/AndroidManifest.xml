@@ -5,6 +5,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- for downloading the model of the writing assistant, which takes a while -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- to show in the activity whether the keyboard is installed -->
     <queries>
@@ -29,5 +35,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- opened by the keyboard, downloads only after a tap -->
+        <activity android:name=".ModelDownloadActivity"
+                android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+                android:launchMode="singleTop"
+                android:exported="true" />
+
+        <service android:name=".ModelDownloadService"
+                android:foregroundServiceType="dataSync"
+                android:exported="false" />
     </application>
 </manifest>

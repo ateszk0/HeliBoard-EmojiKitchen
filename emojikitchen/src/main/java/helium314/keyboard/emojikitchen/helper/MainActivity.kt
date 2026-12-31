@@ -143,6 +143,8 @@ class MainActivity : Activity() {
         }
         content.addView(image, (256 * resources.displayMetrics.density).toInt(), WRAP_CONTENT)
 
+        button(R.string.model_title) { startActivity(Intent(this, ModelDownloadActivity::class.java)) }
+
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
             addView(content)

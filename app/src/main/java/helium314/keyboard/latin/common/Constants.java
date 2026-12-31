@@ -227,6 +227,7 @@ public final class Constants {
             case KeyCode.EMOJI_SEARCH -> "emojiSearch";
             case KeyCode.GIF_SEARCH -> "gifSearch";
             case KeyCode.PHOTO_STICKER -> "photoSticker";
+            case KeyCode.AI_WRITER -> "aiWriter";
             default -> {
                 if (code < CODE_SPACE) yield String.format("\\u%02X", code);
                 if (code < 0x100) yield String.format("%c", code);

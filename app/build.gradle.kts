@@ -21,9 +21,9 @@ android {
         applicationId = "helium314.keyboard.emojikitchen"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4306
+        versionCode = 4307
         // automated builds add their number, see .github/workflows/emoji-kitchen-release.yml
-        versionName = "4.3-beta2-kitchen6" + System.getenv("KITCHEN_BUILD").orEmpty()
+        versionName = "4.3-beta2-kitchen7" + System.getenv("KITCHEN_BUILD").orEmpty()
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -49,6 +49,7 @@ android {
             isJniDebuggable = false
         }
         create("nouserlib") { // same as release, but does not allow the user to provide a library
+            matchingFallbacks += "release"
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false
@@ -62,10 +63,12 @@ android {
             applicationIdSuffix = ".debug"
         }
         create("runTests") { // build variant for running tests on CI that skips tests known to fail
+            matchingFallbacks += "release"
             isMinifyEnabled = false
             isJniDebuggable = false
         }
         create("debugNoMinify") { // for faster builds in IDE
+            matchingFallbacks += "debug"
             isDebuggable = true
             isMinifyEnabled = false
             isJniDebuggable = false
@@ -141,6 +144,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0") // 1.18.0 requires minSdk 23
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("com.google.ai.edge.litert:litert:1.4.1") // runs the model which cuts out photo stickers
+    implementation(project(":llm")) // runs the language model of the writing assistant
     implementation("androidx.autofill:autofill:1.3.0")
     implementation("androidx.viewpager2:viewpager2:1.1.0")
 

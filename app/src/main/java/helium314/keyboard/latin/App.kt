@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.io.File
 
 class App : Application() {
     override fun onCreate() {
@@ -27,6 +28,8 @@ class App : Application() {
         app = this
         val ctx: Context = this
         DebugFlags.init(this) // needed by several other inits, so do it first
+        // the process of the writing assistant needs none of the keyboard, and must not upgrade settings
+        if (isAssistantProcess()) return
 
         val scope = CoroutineScope(Dispatchers.Default)
         // other inits can be in parallel, except what depends on SubtypeSettings
@@ -57,6 +60,12 @@ class App : Application() {
                 }) on Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
             )
         }
+    }
+
+    private fun isAssistantProcess(): Boolean {
+        val process = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) getProcessName()
+            else runCatching { File("/proc/self/cmdline").readText().trimEnd('\u0000') }.getOrDefault("")
+        return process.endsWith(":ai")
     }
 
     companion object {

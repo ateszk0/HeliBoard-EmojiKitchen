@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Emoji Kitchen helper</string>
-    <string name="explanation">Downloads for HeliBoard Kitchen, which has no internet permission itself: Emoji Kitchen images from Google (www.gstatic.com) for stickers, and GIFs from KLIPY (klipy.com). This app only receives the two emoji of a sticker and the words typed into the GIF search, never anything else you type.</string>
+    <string name="explanation">Downloads for HeliBoard Kitchen, which has no internet permission itself: Emoji Kitchen images from Google (www.gstatic.com) for stickers, GIFs from KLIPY (klipy.com), and, only if you ask for it, the language model of the writing assistant from Hugging Face (huggingface.co). This app only receives the two emoji of a sticker and the words typed into the GIF search, never anything else you type.</string>
     <string name="keyboard_ok">HeliBoard Kitchen is installed and can use this app.</string>
     <string name="keyboard_missing">HeliBoard Kitchen is not installed.</string>
     <string name="keyboard_wrong_signature">The installed HeliBoard Kitchen is signed with a different key, so it cannot use this app. Install both APKs from the same build.</string>
@@ -26,4 +26,19 @@
     <string name="gif_rate_limited">Too many searches with this key, try again later (%1$s).</string>
     <string name="gif_network">Could not reach KLIPY (%1$s).</string>
     <string name="sticker_title">Emoji Kitchen stickers</string>
+    <string name="model_title">AI writing assistant: model</string>
+    <string name="model_explanation">The writing assistant of the keyboard works on your phone with the model Qwen3.5 4B (Apache 2.0 license). It is 2.7 GB and only has to be downloaded once, from huggingface.co. Nothing you type is sent anywhere.</string>
+    <string name="model_start">Download (2.7 GB)</string>
+    <string name="model_resume">Continue the download</string>
+    <string name="model_stop">Stop</string>
+    <string name="model_close">Close</string>
+    <string name="model_downloading">Downloading: %1$d%%</string>
+    <string name="model_stopped">Stopped at %1$d%%.</string>
+    <string name="model_checking">Checking the file…</string>
+    <string name="model_done">The model is in the keyboard, the writing assistant is ready.</string>
+    <string name="model_failed">The download failed: %1$s</string>
+    <string name="model_broken">The downloaded file was damaged, try again.</string>
+    <string name="model_no_keyboard">HeliBoard Kitchen of the same build has to be installed, in its newest version.</string>
+    <string name="model_no_space">Not enough free space, %1$s are needed.</string>
+    <string name="model_metered">This connection is metered. Download 2.7 GB anyway?</string>
 </resources>

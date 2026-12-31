@@ -43,7 +43,7 @@ jobs:
     needs: check
     if: needs.check.outputs.key == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60 # building the language model engine takes a while
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }} # releases go to this repository, not to the one it was forked from
@@ -95,7 +95,7 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$RUNNER_TEMP/key.jks" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
           chmod +x gradlew
-          ./gradlew -Dorg.gradle.jvmargs=-Xmx4g :emojikitchen:testDebugUnitTest :app:testDebugUnitTest --tests '*emojikitchen*' --tests '*latin.gif*' --tests '*latin.smart*' --tests '*latin.photosticker*'
+          ./gradlew -Dorg.gradle.jvmargs=-Xmx4g :emojikitchen:testDebugUnitTest :app:testDebugUnitTest --tests '*emojikitchen*' --tests '*latin.gif*' --tests '*latin.smart*' --tests '*latin.photosticker*' --tests '*latin.ai*'
           ./gradlew -Dorg.gradle.jvmargs=-Xmx4g :app:assembleRelease :emojikitchen:assembleRelease
 
       - name: Publish

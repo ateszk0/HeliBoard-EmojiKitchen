@@ -14,6 +14,9 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
     <uses-permission android:name="android.permission.WRITE_USER_DICTIONARY" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
+    <!-- the writing assistant needs Android 6, which it checks before loading this library -->
+    <uses-sdk tools:overrideLibrary="helium314.keyboard.llm" />
+
     <application android:label="@string/english_ime_name"
             android:name="helium314.keyboard.latin.App"
             android:icon="@mipmap/ic_launcher"
@@ -98,6 +101,19 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
         <activity android:name="helium314.keyboard.latin.photosticker.PhotoStickerActivity" android:exported="false"
             android:theme="@style/GifSearchTheme" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/>
+
+        <!-- The writing assistant runs in a process of its own, as its model needs a lot of memory -->
+        <activity android:name="helium314.keyboard.latin.ai.AiRewriteActivity" android:exported="false"
+            android:process=":ai"
+            android:theme="@style/GifSearchTheme" android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"/>
+
+        <!-- Exported for the helper app, which downloads the model. Every request checks that the caller is
+             signed with the same key. -->
+        <provider android:name="helium314.keyboard.latin.ai.ModelProvider"
+            android:authorities="${applicationId}.model"
+            android:process=":ai"
+            android:exported="true" />
 
         <!-- Broadcast receivers -->
         <receiver android:name="SystemBroadcastReceiver"

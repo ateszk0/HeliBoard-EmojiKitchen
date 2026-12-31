@@ -13,4 +13,22 @@
     <item name="photo_sticker_paste" type="id" />
     <item name="clip_sticker_cut" type="id" />
     <item name="clip_sticker_whole" type="id" />
+    <item name="ai_fix" type="id" />
+    <item name="ai_formal" type="id" />
+    <item name="ai_casual" type="id" />
+    <item name="ai_short" type="id" />
+    <item name="ai_to_english" type="id" />
+    <item name="ai_to_hungarian" type="id" />
+    <item name="ai_original" type="id" />
+    <item name="ai_message" type="id" />
+    <item name="ai_result" type="id" />
+    <item name="ai_warning" type="id" />
+    <item name="ai_model" type="id" />
+    <item name="ai_privacy" type="id" />
+    <item name="ai_download" type="id" />
+    <item name="ai_import" type="id" />
+    <item name="ai_delete" type="id" />
+    <item name="ai_stop" type="id" />
+    <item name="ai_copy" type="id" />
+    <item name="ai_replace" type="id" />
 </resources>

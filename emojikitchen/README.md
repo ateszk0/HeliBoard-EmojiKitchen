@@ -34,6 +34,23 @@ which also sees the IP address. Nothing else of what is typed leaves the keyboar
 
 The request format follows [KLIPY's Android demo app](https://github.com/KLIPY-com/klipy-android-demo-app).
 
+## Writing assistant
+
+The AI key of the toolbar rewrites the selected text, or else the whole text of the field: correct mistakes, make it
+formal, casual or shorter, translate it to English or Hungarian. Nothing changes until you decide: _Replace_ puts it into the field, _Copy_ into the clipboard. The language model runs on the phone, the text does
+not leave it.
+
+- Needs Android 6 or later on a 64 bit ARM processor. The model takes about 3 GB of memory while it is loaded, so
+  phones with 6 GB or more are advisable. An answer takes several seconds, longer on older phones.
+- The model is [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) (Apache 2.0), quantized to Q4_K_M,
+  2.7 GB. The helper app downloads it once, it can be interrupted and continued, and writes it into the keyboard's
+  private storage, which checks size and SHA-256. Alternatively pick your own GGUF file.
+- It makes mistakes, in particular when translating into Hungarian. Check the result before sending it. There is a
+  warning if a number or a day of the week differs from the original, which does not find other changes.
+- It runs in a separate process (`:ai`), which is freed two minutes after the window was closed, so the keyboard
+  itself stays small. The engine is [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT), built from the pinned
+  release named in `llm/src/main/cpp/CMakeLists.txt`.
+
 ## Two apps
 
 | app | application id | internet |
@@ -51,7 +68,10 @@ signed with the same key.
 For the GIF search, the keyboard calls the provider with `gifs`, the words and a page number, and gets the pictures
 from `content://…/gif?url=…`. The helper only contacts `klipy.com` servers, and the API key stays in it.
 
-The tab needs version 1.2 or later of the helper app, the GIF search version 1.3 or later.
+For the model of the writing assistant, the helper contacts `huggingface.co` and the file servers it redirects to.
+
+The tab needs version 1.2 or later of the helper app, the GIF search version 1.3 or later, the model download
+version 1.4 or later.
 
 The keyboard's application id differs from upstream HeliBoard, so both can be installed. Use
 _Settings → Advanced → Backup and restore_ to move settings over.
@@ -72,6 +92,9 @@ keyPassword=…
 ```
 
 Both APKs must be signed with the same key, and updates need the same key as the installed version.
+
+Building the keyboard needs CMake (installed by the Android Gradle plugin) and downloads the llama.cpp sources. Set
+`LLAMA_CPP_DIR` to use an unpacked copy instead.
 
 ## Automated builds and updates
 

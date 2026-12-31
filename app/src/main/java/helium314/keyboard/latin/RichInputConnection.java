@@ -636,6 +636,13 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         if (DEBUG_PREVIOUS_TEXT) checkConsistencyForDebug();
     }
 
+    /** the cached text ends at the cursor, so nothing of it changes */
+    public void deleteTextAfterCursor(final int afterLength) {
+        if (isConnected()) {
+            mIC.deleteSurroundingText(0, afterLength);
+        }
+    }
+
     public void performEditorAction(final int actionId) {
         mIC = mParent.getCurrentInputConnection();
         if (isConnected()) {
